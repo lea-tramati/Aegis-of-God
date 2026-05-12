@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!78 &1
+TagManager:
+  serializedVersion: 3
+  tags: []
+  layers:
+  - Default
+  - TransparentFX
+  - Ignore Raycast
+  - 
+  - Water
+  - UI
+  - Ground
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  m_SortingLayers:
+  - name: Default
+    uniqueID: 0
+    locked: 0
+  - name: 1Sky
+    uniqueID: 3740423215
+    locked: 0
+  - name: 2Sky2
+    uniqueID: 2911366347
+    locked: 0
+  - name: 3BG1
+    uniqueID: 1387083357
+    locked: 0
+  - name: 4BG2
+    uniqueID: 1123314593
+    locked: 0
+  - name: 5BG3
+    uniqueID: 1872670781
+    locked: 0
+  - name: 6BG4
+    uniqueID: 338112887
+    locked: 0
+  - name: 7BG5
+    uniqueID: 3192268045
+    locked: 0
+  - name: 8BG6
+    uniqueID: 1108784649
+    locked: 0
+  - name: 9BG7
+    uniqueID: 3767539019
+    locked: 0
+  - name: 10BG8
+    uniqueID: 562886313
+    locked: 0
+  m_RenderingLayers:
+  - Default
+  m_MigratedRenderPipelines: []
