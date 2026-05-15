@@ -8,10 +8,10 @@ TagManager:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Ground
   - Water
   - UI
-  - Ground
+  - Background
   - 
   - 
   - 
@@ -70,6 +70,9 @@ TagManager:
     locked: 0
   - name: 10BG8
     uniqueID: 562886313
+    locked: 0
+  - name: front
+    uniqueID: 3193254763
     locked: 0
   m_RenderingLayers:
   - Default
