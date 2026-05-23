@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\Joan darc animations\" -Recurse -Force)",
+      "Bash(Select-Object FullName, Name, Extension)",
+      "Bash(Format-Table -AutoSize)",
+      "Bash(git checkout *)",
+      "Bash(grep -n \"m_Name: Player$\" \"Assets/Scenes/GameScene.unity\")",
+      "Bash(xargs grep -l \"Renderer2D\\\\|UniversalRenderer\\\\|_2DRenderer\")",
+      "Read(//c/Users/Utilisateur/Downloads/**)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\Fantasy Swamp Forest\\\\Free\\\\BG_1\" -Force -Recurse | Select-Object FullName, Length; Write-Host \"BG_1 count: $\\(\\(Get-ChildItem 'C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\Fantasy Swamp Forest\\\\Free\\\\BG_1' -Force -Recurse\\).Count\\)\")",
+      "PowerShell($files = Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\Fantasy Swamp Forest\\\\Free\\\\BG_1\" -Force -Recurse; $files | ForEach-Object { Write-Host \"$\\($_.FullName\\) - $\\($_.Length\\) bytes\" }; Write-Host \"---\"; $files2 = Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\Fantasy Swamp Forest\\\\Free\\\\BG_2\" -Force -Recurse; Write-Host \"BG2: $\\($files2.Count\\)\"; $files2 | ForEach-Object { Write-Host \"$\\($_.FullName\\)\" }; $files3 = Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\Fantasy Swamp Forest\\\\Free\\\\BG_3\" -Force -Recurse; Write-Host \"BG3: $\\($files3.Count\\)\"; $files3 | ForEach-Object { Write-Host \"$\\($_.FullName\\)\" })",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\\" -Recurse -Depth 4 | Where-Object { \\($_.Name -match \"shadow|Shadow|blind|Blind|huntress|Huntress\"\\) -or \\($_.Extension -match \"\\\\.png\" -and $_.DirectoryName -match \"shadow|Shadow|blind|Blind|huntress|Huntress\"\\) } | Select-Object FullName | Select-Object -First 30)",
+      "PowerShell($dirs = Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\\" -Directory | Where-Object { $_.LastWriteTime -gt \\(Get-Date\\).AddMinutes\\(-10\\) }; Write-Host \"Recently modified dirs: $\\($dirs.Count\\)\"; $dirs | Select-Object Name, LastWriteTime)",
+      "Bash(python3)",
+      "Bash(which python *)",
+      "Read(//usr/**)",
+      "Bash(grep -n \"2780\\\\\\\\\\\\t\" \"C:/Users/Utilisateur/.claude/projects/c--Users-Utilisateur-Aegis-of-God-01/28c6c201-6a1a-42fe-aee8-4549821fe70d.jsonl\")",
+      "Bash(grep -v \"m_Name: $\")",
+      "Bash(Get-ChildItem -Path Assets/Scripts -File -Filter \"*.cs\")",
+      "Bash(Select-Object Name, LastWriteTime)",
+      "Bash(awk '/m_Name: Player/{found=1} found && /m_LocalScale/{print NR\": \"$0; found=0}' Assets/Scenes/GameScene.unity)",
+      "Bash(awk -F: ' *)",
+      "Bash(git add *)"
+    ]
+  }
+}

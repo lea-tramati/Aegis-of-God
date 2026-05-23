@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell($dirs = Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\\" -Directory | Where-Object { $_.LastWriteTime -gt \\(Get-Date\\).AddMinutes\\(-10\\) }; $dirs | ForEach-Object { Write-Host \"Dir: $\\($_.FullName\\)\"; Get-ChildItem $_.FullName -Recurse | Select-Object FullName | Select-Object -First 20 })",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\\" -Recurse -Depth 5 | Where-Object { $_.LastWriteTime -gt \\(Get-Date\\).AddMinutes\\(-15\\) } | Select-Object FullName, Length | Select-Object -First 30; Write-Host \"---Looking for PNG files anywhere new---\"; Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\\\\ShadowHuntress\" -Recurse -Force -ErrorAction SilentlyContinue | Select-Object FullName, Length)",
+      "PowerShell(Start-Sleep -Seconds 20; $allNew = Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\\" -Recurse -Depth 8 -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt \\(Get-Date\\).AddMinutes\\(-8\\) -and $_.Extension -match \"\\\\.png|\\\\.aseprite|\\\\.json\" }; Write-Host \"New sprite files: $\\($allNew.Count\\)\"; $allNew | Select-Object FullName | Select-Object -First 25)",
+      "PowerShell($allNew = Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\\" -Recurse -Depth 8 -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt \\(Get-Date\\).AddMinutes\\(-30\\) -and $_.Extension -match \"\\\\.png|\\\\.aseprite|\\\\.json\" }; Write-Host \"New files: $\\($allNew.Count\\)\"; $allNew | Select-Object FullName)",
+      "PowerShell($allNew = Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\\" -Recurse -Depth 8 -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt \\(Get-Date\\).AddMinutes\\(-60\\) -and $_.Extension -match \"\\\\.png|\\\\.aseprite|\\\\.json\" }; $allNew | ForEach-Object { $_.FullName })",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\Utilisateur\\\\Downloads\" -Recurse -Depth 6 -ErrorAction SilentlyContinue | Where-Object { $_.Name -match \"shadow|huntress|blind|SHADOW\" } | Select-Object FullName, LastWriteTime | Format-Table -AutoSize)",
+      "Bash(xxd \"/c/Users/Utilisateur/Downloads/SHADOW Series - The Blind Huntress v1.1.rar\")",
+      "Bash(Get-Item Assets/Scripts/*.cs)",
+      "Bash(Sort-Object LastWriteTime -Descending)",
+      "Bash(Select-Object Name, LastWriteTime -First 10)",
+      "Read(//c/Users/Utilisateur/Aegis of God_01/Assets/Scripts/**)",
+      "Read(//c/Users/Utilisateur/Aegis of God_01/Assets/Editor/**)",
+      "Bash(python3 -c \"import uuid; print\\(uuid.uuid4\\(\\).hex\\)\")",
+      "PowerShell([System.Guid]::NewGuid\\(\\).ToString\\(\"N\"\\))",
+      "PowerShell($g1 = [System.Guid]::NewGuid\\(\\).ToString\\(\"N\"\\); $g2 = [System.Guid]::NewGuid\\(\\).ToString\\(\"N\"\\); Write-Output \"$g1 $g2\")",
+      "Bash(xargs grep -m2 \"pixelsPerUnit\")",
+      "Bash(xargs grep -l \"0acc87f4a82960d4c9e47092a3cb0993\\\\|02f4435bd176ad14084dbae7c29637ea\")",
+      "Bash(sort -k6,7)",
+      "Bash(find \"c:/Users/Utilisateur\" -maxdepth 4 -name \"GameSceneBuilder*\" 2>/dev/null | grep -v \"Aegis of God_01\" | head -10 *)",
+      "Read(//c/Users/Utilisateur/**)",
+      "Bash(git restore *)"
+    ]
+  }
+}
