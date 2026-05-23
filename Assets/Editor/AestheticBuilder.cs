@@ -23,7 +23,7 @@ using TMPro;
 /// </summary>
 public static class AestheticBuilder
 {
-    // ── Palette Aegis of God — Version 2 : fond cramoisie + neige + kanji blancs ──
+    // ── Palette Kage No Hana — Version 2 : fond cramoisie + neige + kanji blancs ──
 
     // #4E0810 = R:78 G:8 B:16
     static readonly Color CrimsonPlat   = new Color(0.306f, 0.031f, 0.063f); // plateformes

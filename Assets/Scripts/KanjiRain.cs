@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// Pluie de kanji tombant lentement en arrière-plan — palette Aegis of God.
+/// Pluie de kanji tombant lentement en arrière-plan — palette Kage No Hana.
 ///
 /// Pool de N TextMeshPro world-space qui chutent et se réinitialisent en haut
 /// lorsqu'ils sortent de l'écran. Vitesses, tailles et opacités aléatoires

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Zooms dramatiques à la Tarantino — Aegis of God.
+/// Zooms dramatiques à la Tarantino — Kage No Hana.
 ///
 /// Singleton DontDestroyOnLoad. Toutes les 22-55 secondes (délai initial 12 s),
 /// la caméra zoome doucement vers le personnage (orthographicSize 5 → 3.0),

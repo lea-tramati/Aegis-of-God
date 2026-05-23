@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// Kanji fugaces à l'atterrissage sur une plateforme — Aegis of God.
+/// Kanji fugaces à l'atterrissage sur une plateforme — Kage No Hana.
 ///
 /// Ce composant vit sur le Player. Chaque fois que le personnage atterrit
 /// (contact par le bas avec une surface solide + vitesse descendante suffisante),

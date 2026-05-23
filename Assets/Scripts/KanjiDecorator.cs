@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// Composition typographique japonaise en arrière-plan — palette Aegis of God.
+/// Composition typographique japonaise en arrière-plan — palette Kage No Hana.
 ///
 /// Crée une composition de kanji semi-transparents façon affiche (woodblock print) :
 ///   • Héros typographiques : 神 盾 影  — très grands, piliers visuels

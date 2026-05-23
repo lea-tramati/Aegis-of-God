@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Effet cinématique persistant — Aegis of God.
+/// Effet cinématique persistant — Kage No Hana.
 ///
 /// Crée un Canvas overlay (Screen Space Overlay, sortingOrder=200) avec :
 ///

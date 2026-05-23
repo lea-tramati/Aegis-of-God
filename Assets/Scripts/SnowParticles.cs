@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Neige pixel art — palette Aegis of God (fonds cramoisie #8C0A14).
+/// Neige pixel art — palette Kage No Hana (fonds cramoisie #8C0A14).
 ///
 /// Pool de SpriteRenderer (pas de ParticleSystem) — évite les artefacts URP.
 /// Les flocons sont blancs, tombent presque droit avec une légère dérive,

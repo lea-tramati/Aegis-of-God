@@ -13,7 +13,7 @@ using TMPro;
 ///   - Camera fond violet nuit (clearFlags SolidColor)
 ///   - Canvas scale (1,1,1)  — anti-bug scale=0
 ///   - PAS de fond noir — l'utilisateur peut glisser son propre fond en tant qu'Image
-///   - Titre "AEGIS OF GOD" (doré) + sous-titre "Shadow Huntress" (violet)
+///   - Titre "KAGE NO HANA" (doré) + sous-titre "Shadow Huntress" (violet)
 ///   - 2 boutons câblés de façon persistante :
 ///       JOUER   → MainMenu.PlayGame()
 ///       QUITTER → MainMenu.QuitGame()
@@ -332,7 +332,7 @@ public static class MenuSceneBuilder
         borderGO.transform.SetSiblingIndex(centerBgGO.transform.GetSiblingIndex() - 1);
 
         // ── 9. Titre + sous-titre ─────────────────────────────────────────────
-        MakeText(canvasGO.transform, "AEGIS OF GOD",
+        MakeText(canvasGO.transform, "KAGE NO HANA",
             fontSize: 110, style: FontStyles.Bold,
             color:    new Color(0.95f, 0.82f, 0.35f),
             pos:  new Vector2(0f, 230f),

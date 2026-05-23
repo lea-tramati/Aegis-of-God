@@ -4,7 +4,7 @@ using UnityEditor;
 #endif
 
 /// <summary>
-/// Pièce animée à collecter — palette Aegis of God.
+/// Pièce animée à collecter — palette Kage No Hana.
 ///
 /// Trois types :
 ///   • Bronze  = 1 point   (commun)

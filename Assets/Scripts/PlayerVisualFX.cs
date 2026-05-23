@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Effets visuels de la Shadow Huntress — palette Aegis of God.
+/// Effets visuels de la Shadow Huntress — palette Kage No Hana.
 ///
 /// • Traînée de brume jade/sombre pendant le dash
 /// • Poussière or/ambre au sol lors de la course

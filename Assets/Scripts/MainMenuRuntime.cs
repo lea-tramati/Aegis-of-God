@@ -71,7 +71,7 @@ public class MainMenuRuntime : MonoBehaviour
         canvasGO.AddComponent<GraphicRaycaster>();
 
         // Titre
-        var titleGO = MakeText(canvasGO.transform, "AEGIS OF GOD",
+        var titleGO = MakeText(canvasGO.transform, "KAGE NO HANA",
             120, FontStyles.Bold, new Color(0.95f, 0.82f, 0.35f),
             new Vector2(0, 320), new Vector2(1200, 220), titleFont);
         StartCoroutine(PulseTitle(titleGO.GetComponent<TextMeshProUGUI>()));

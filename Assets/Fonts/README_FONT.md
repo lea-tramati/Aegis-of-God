@@ -1,4 +1,4 @@
-# Police japonaise — Aegis of God
+# Police japonaise — Kage No Hana
 
 ## Installation de NotoSerifJP (5 minutes)
 

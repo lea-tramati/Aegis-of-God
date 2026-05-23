@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Pétales de cerisier pixel art — palette Aegis of God.
+/// Pétales de cerisier pixel art — palette Kage No Hana.
 ///
 /// Utilise un POOL de SpriteRenderer (pas de ParticleSystem) pour éviter
 /// les problèmes de shader URP/particles (rendu rose magenta).
