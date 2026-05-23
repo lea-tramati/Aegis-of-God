@@ -9,75 +9,42 @@ using TMPro;
 /// <summary>
 /// Tools > Build End Screen
 ///
-/// Reconstruit entièrement l'EndCanvas dans la scène EndScreen.unity :
-///   - Canvas scale (1,1,1) — l'ancien avait scale (0,0,0) → UI invisible
-///   - Fond sombre semi-transparent
-///   - Titre "VICTOIRE !"  +  sous-titre "Niveau terminé"
-///   - 3 boutons câblés de façon persistante :
-///       PLAY AGAIN   → EndScreen.ReplayLevel()
-///       MAIN MENU    → EndScreen.ReturnToMenu()
-///       QUIT         → EndScreen.QuitGame()
+/// Reconstruit UNIQUEMENT l'UI (EndCanvas + boutons) dans la scène EndScreen.unity.
+/// La caméra, le fond, et tous les sprites placés manuellement sont préservés
+/// tels quels — ce que tu vois dans la Scene view est ce que tu verras en jeu.
 ///
-/// Objets supprimés : EndCanvas, EndScreenManager, SnowParticles, ParallaxLayers (clignotement / ancien fond).
-/// Objets préservés : Main Camera (bg → vert marais), GlobalLight, EventSystem, KanjiRain, KanjiDecoration, CinematicEffect.
-/// Fond : SwampBG1/2/3 importés et placés en parallax (identique au Main Menu).
+/// Objets supprimés (UI seulement) : EndCanvas, EndScreenManager, SnowParticles, CinematicEffect.
+/// Objets PRÉSERVÉS : Main Camera (position + bg inchangés), fond/sprites placés, GlobalLight, EventSystem.
+///
+/// Titre "VICTOIRE !"  +  sous-titre "Niveau terminé"
+/// 3 boutons câblés de façon persistante :
+///     PLAY AGAIN   → EndScreen.ReplayLevel()
+///     MAIN MENU    → EndScreen.ReturnToMenu()
+///     QUIT         → EndScreen.QuitGame()
 /// </summary>
 public static class EndSceneBuilder
 {
     [MenuItem("Tools/Build End Screen")]
     public static void BuildEndScreen()
     {
-        // ── 1. Supprimer l'ancienne UI, le manager, les particules et le fond ────
-        foreach (var name in new[] { "EndCanvas", "EndScreenManager", "ParallaxLayers" })
+        // ── 1. Supprimer UNIQUEMENT l'ancienne UI et les effets parasites ────────
+        // ⚠ On NE supprime PAS ParallaxLayers ni la caméra :
+        //   l'utilisateur a positionné sa scène manuellement → on la préserve.
+        foreach (var name in new[] { "EndCanvas", "EndScreenManager" })
         {
-            // Boucle : plusieurs ParallaxLayers peuvent coexister
-            GameObject old;
-            while ((old = GameObject.Find(name)) != null)
-                Object.DestroyImmediate(old);
+            var old = GameObject.Find(name);
+            if (old != null) Object.DestroyImmediate(old);
         }
 
-        // Supprimer SnowParticles (clignotements visuels indésirables sur l'écran de fin)
+        // Particules de neige (clignotements visuels indésirables)
         foreach (var sp in Object.FindObjectsByType<SnowParticles>(FindObjectsInactive.Include))
-        {
-            if (sp != null)
-            {
-                Debug.Log($"[EndSceneBuilder] SnowParticles supprimé : {sp.gameObject.name}");
-                Object.DestroyImmediate(sp.gameObject);
-            }
-        }
+            if (sp != null) { Debug.Log($"[End] SnowParticles supprimé : {sp.gameObject.name}"); Object.DestroyImmediate(sp.gameObject); }
 
-        // Supprimer CinematicEffect (barres letterbox + vignette inutiles sur l'écran de fin)
+        // CinematicEffect (barres letterbox inutiles sur l'écran de fin)
         foreach (var ce in Object.FindObjectsByType<CinematicEffect>(FindObjectsInactive.Include))
-        {
-            if (ce != null)
-            {
-                Debug.Log($"[EndSceneBuilder] CinematicEffect supprimé : {ce.gameObject.name}");
-                Object.DestroyImmediate(ce.gameObject);
-            }
-        }
+            if (ce != null) { Debug.Log($"[End] CinematicEffect supprimé : {ce.gameObject.name}"); Object.DestroyImmediate(ce.gameObject); }
 
-        // ── 2. Caméra principale — fond vert marais (cohérent avec SwampBackground) ──
-        var existingCam = Camera.main ?? Object.FindAnyObjectByType<Camera>();
-        if (existingCam == null)
-        {
-            var camGO = new GameObject("Main Camera");
-            camGO.tag = "MainCamera";
-            var cam = camGO.AddComponent<Camera>();
-            cam.clearFlags      = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.05f, 0.10f, 0.07f);  // vert marais sombre
-            cam.orthographic    = true;
-            camGO.AddComponent<AudioListener>();
-        }
-        else
-        {
-            existingCam.clearFlags      = CameraClearFlags.SolidColor;
-            existingCam.backgroundColor = new Color(0.05f, 0.10f, 0.07f);
-        }
-
-        // ── 2b. Fond marais parallax (arbres SwampBG1/2/3) ───────────────────
-        GameSceneBuilder.BuildSwampBackground();
-
-        // ── 3. EventSystem (créé si absent) ───────────────────────────────────
+        // ── 2. EventSystem (créé si absent) ───────────────────────────────────
         if (GameObject.Find("EventSystem") == null)
         {
             var es = new GameObject("EventSystem");
@@ -85,11 +52,11 @@ public static class EndSceneBuilder
             es.AddComponent<StandaloneInputModule>();
         }
 
-        // ── 4. Manager (callbacks uniquement, pas de BuildUI au runtime) ──────
+        // ── 3. Manager (callbacks uniquement) ────────────────────────────────
         var mgrGO     = new GameObject("EndScreenManager");
         var endScreen = mgrGO.AddComponent<EndScreen>();
 
-        // ── 5. Canvas ─────────────────────────────────────────────────────────
+        // ── 4. Canvas ─────────────────────────────────────────────────────────
         var canvasGO = new GameObject("EndCanvas");
         var canvas   = canvasGO.AddComponent<Canvas>();
         canvas.renderMode   = RenderMode.ScreenSpaceOverlay;
@@ -99,13 +66,10 @@ public static class EndSceneBuilder
         scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(960, 540);
         scaler.matchWidthOrHeight  = 0.5f;
-
         canvasGO.AddComponent<GraphicRaycaster>();
+        canvasGO.transform.localScale = Vector3.one;   // anti-bug scale=0
 
-        // S'assurer que le scale est bien (1,1,1) — bug principal de l'ancienne scène
-        canvasGO.transform.localScale = Vector3.one;
-
-        // ── 6. Overlay transparent — laisse voir les sprites placés par l'utilisateur ──
+        // Overlay totalement transparent : ta scène (fond, arbres…) est visible dessous
         var bgGO  = new GameObject("Background");
         bgGO.transform.SetParent(canvasGO.transform, false);
         var bgRT  = bgGO.AddComponent<RectTransform>();
@@ -113,10 +77,10 @@ public static class EndSceneBuilder
         bgRT.anchorMax = Vector2.one;
         bgRT.offsetMin = bgRT.offsetMax = Vector2.zero;
         var bgImg = bgGO.AddComponent<Image>();
-        bgImg.color         = new Color(1f, 1f, 1f, 0f);  // transparent : les sprites scène sont visibles
+        bgImg.color         = new Color(0f, 0f, 0f, 0f);   // 100 % transparent
         bgImg.raycastTarget = false;
 
-        // ── 7. Textes ─────────────────────────────────────────────────────────
+        // ── 5. Textes ─────────────────────────────────────────────────────────
         MakeText(canvasGO.transform, "VICTOIRE !",
             fontSize: 80, style: FontStyles.Bold,
             color:    new Color(0.95f, 0.82f, 0.35f),
@@ -127,7 +91,7 @@ public static class EndSceneBuilder
             color:    new Color(0.78f, 0.78f, 0.78f),
             pos: new Vector2(0f, 80f), size: new Vector2(500f, 60f));
 
-        // ── 8. Panneau de boutons ─────────────────────────────────────────────
+        // ── 6. Panneau de boutons ─────────────────────────────────────────────
         var panel = new GameObject("ButtonPanel");
         panel.transform.SetParent(canvasGO.transform, false);
         var pRT  = panel.AddComponent<RectTransform>();
@@ -143,7 +107,7 @@ public static class EndSceneBuilder
         vlg.childControlHeight   = false;
         vlg.childForceExpandHeight = false;
 
-        // ── 9. Boutons câblés de façon persistante ────────────────────────────
+        // ── 7. Boutons câblés de façon persistante ────────────────────────────
         var replayBtn = MakeButton(panel.transform, "PLAY AGAIN");
         UnityEventTools.AddVoidPersistentListener(replayBtn.onClick, endScreen.ReplayLevel);
 
@@ -155,14 +119,13 @@ public static class EndSceneBuilder
 
         // ── Finaliser ─────────────────────────────────────────────────────────
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-        Debug.Log("[EndSceneBuilder] EndCanvas construit — scale 1,1,1 — boutons câblés — neige supprimée.");
+        Debug.Log("[EndSceneBuilder] EndCanvas reconstruit. Caméra + fond préservés.");
         EditorUtility.DisplayDialog("EndScreen prête !",
-            "✓ Fond marais (SwampBG1/2/3) importé\n" +
-            "✓ Caméra : fond vert marais (plus de rouge)\n" +
-            "✓ EndCanvas construit (scale 1,1,1)\n" +
-            "✓ Overlay transparent → sprites de scène visibles\n" +
+            "✓ Ta scène (fond, sprites, caméra) : inchangée\n" +
+            "✓ EndCanvas reconstruit (scale 1,1,1)\n" +
+            "✓ Overlay transparent → ta scène visible en jeu\n" +
             "✓ Boutons PLAY AGAIN / MAIN MENU / QUIT câblés\n" +
-            "✓ Particules de neige + CinematicEffect supprimés\n\n" +
+            "✓ SnowParticles + CinematicEffect supprimés\n\n" +
             "Ctrl+S pour sauvegarder la scène.", "OK");
     }
 
@@ -187,7 +150,6 @@ public static class EndSceneBuilder
         tmp.color     = color;
     }
 
-    /// <summary>Crée un bouton stylisé et retourne son composant Button.</summary>
     private static Button MakeButton(Transform parent, string label)
     {
         var go  = new GameObject("Btn_" + label);
@@ -207,7 +169,6 @@ public static class EndSceneBuilder
         cb.colorMultiplier  = 1f;
         btn.colors = cb;
 
-        // Label centré
         var lGO = new GameObject("Label");
         lGO.transform.SetParent(go.transform, false);
         var lRT = lGO.AddComponent<RectTransform>();
