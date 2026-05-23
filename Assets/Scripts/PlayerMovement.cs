@@ -352,9 +352,17 @@ public class PlayerMovement : MonoBehaviour
     {
         if (animator == null) return;
         float absX = Mathf.Abs(rb.linearVelocity.x);
+
+        // FIX CLIGNOTEMENT : isGrounded est mis à jour à 50 Hz (FixedUpdate) mais
+        // UpdateAnimation tourne à 60+ Hz (Update). Un seul step sans contact physique
+        // suffit à faire basculer l'Animator sol↔air pour 1-2 frames → sprite clignote.
+        // Solution : on accepte wasGrounded (dernière frame physique) comme "sol valide"
+        // → le personnage ne bascule en "air" que si DEUX steps consécutifs sans contact.
+        bool animGrounded = isGrounded || wasGrounded;
+
         animator.SetFloat(HashSpeed,   absX);
-        animator.SetBool(HashGrounded, isGrounded);
-        animator.SetBool(HashCrouch,   isCrouching && isGrounded);
+        animator.SetBool(HashGrounded, animGrounded);
+        animator.SetBool(HashCrouch,   isCrouching && animGrounded);
         animator.SetFloat(HashVelY,    rb.linearVelocity.y);
         animator.SetBool(HashFight,    isFighting);
     }
