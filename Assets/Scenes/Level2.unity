@@ -10109,7 +10109,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3bc493ab654533f42b6fdc6fbae8667e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelEnd
-  nextSceneOverride: Level2
+  nextSceneOverride: Level3
 --- !u!61 &1978586456
 BoxCollider2D:
   m_ObjectHideFlags: 0

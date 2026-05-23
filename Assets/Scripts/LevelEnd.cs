@@ -17,9 +17,18 @@ public class LevelEnd : MonoBehaviour
              "Laisser vide = progression automatique (scène suivante dans le Build Settings).")]
     [SerializeField] private string nextSceneOverride = "";
 
+    // Guard statique : évite le double chargement si plusieurs LevelEnd
+    // dans la même scène tirent en même temps (ex. Level3 avait un doublon).
+    private static bool _loading = false;
+
+    private void OnEnable()  => _loading = false;   // reset à l'activation
+    private void OnDisable() => _loading = false;   // reset si désactivé
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (!other.CompareTag("Player")) return;
+        if (_loading) return;   // déjà en cours → on ignore
+        _loading = true;
         LoadNext();
     }
 
