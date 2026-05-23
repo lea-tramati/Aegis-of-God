@@ -320,6 +320,9 @@ public static class GameSceneBuilder
         // Lumières
         BuildLighting();
 
+        // Bandes cinématiques (letterbox + vignette)
+        CinematicBuilder.EnsureCinematicInScene();
+
         // DramaticZoom — zooms cinématiques à la Tarantino
         if (GameObject.Find("DramaticZoom") == null)
             new GameObject("DramaticZoom").AddComponent<DramaticZoom>();
@@ -853,9 +856,9 @@ public static class GameSceneBuilder
         if (tile != null) portBgImg.sprite = tile;
         portBgImg.color = new Color(0.05f, 0.03f, 0.08f, 1f);
 
-        // Sprite du personnage (première frame Idle)
+        // Sprite du personnage (première frame MidAir — portrait dynamique en jeu)
         var idleSprite = AssetDatabase.LoadAllAssetsAtPath(
-                "Assets/Sprites/Player/Spritesheets/Idle.png")
+                "Assets/Sprites/Player/Spritesheets/MidAir.png")
             .OfType<Sprite>()
             .OrderBy(s => { int p = s.name.LastIndexOf('_');
                             return p >= 0 && int.TryParse(s.name[(p+1)..], out int n) ? n : 0; })
@@ -2444,6 +2447,9 @@ public static class GameSceneBuilder
 
         BuildLightingLevel2();
 
+        // Bandes cinématiques (letterbox + vignette)
+        CinematicBuilder.EnsureCinematicInScene();
+
         if (GameObject.Find("DramaticZoom") == null)
             new GameObject("DramaticZoom").AddComponent<DramaticZoom>();
 
@@ -2561,6 +2567,9 @@ public static class GameSceneBuilder
 
         BuildLightingLevel3();
 
+        // Bandes cinématiques (letterbox + vignette)
+        CinematicBuilder.EnsureCinematicInScene();
+
         if (GameObject.Find("DramaticZoom") == null)
             new GameObject("DramaticZoom").AddComponent<DramaticZoom>();
 
@@ -2614,11 +2623,11 @@ public static class GameSceneBuilder
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         EnsureTileSprite(); EnsureTerrainSprites(); EnsureBackgroundSprite();
-        EnsureGroundTileSprite();
+        EnsureGroundTileSprite(); EnsureSwampSprites();
         EnsurePlayerSpritesheets();
         AnimatorBuilder.Build();
         var camGO = BuildCamera();
-        BuildCastleBackground();     // ← château crépuscule (spécifique Level 4)
+        BuildSwampBackground();     // ← marais (Level 4 — arbres swamp visibles)
         BuildGameAudio();
 
         var plat = new GameObject("Platforms");
@@ -2672,6 +2681,9 @@ public static class GameSceneBuilder
         });
 
         BuildLightingLevel4();
+
+        // Bandes cinématiques (letterbox + vignette)
+        CinematicBuilder.EnsureCinematicInScene();
 
         if (GameObject.Find("DramaticZoom") == null)
             new GameObject("DramaticZoom").AddComponent<DramaticZoom>();
@@ -2805,6 +2817,9 @@ public static class GameSceneBuilder
 
         BuildLightingLevel5();
 
+        // Bandes cinématiques (letterbox + vignette)
+        CinematicBuilder.EnsureCinematicInScene();
+
         if (GameObject.Find("DramaticZoom") == null)
             new GameObject("DramaticZoom").AddComponent<DramaticZoom>();
 
@@ -2821,13 +2836,13 @@ public static class GameSceneBuilder
     {
         var root = new GameObject("Lighting");
 
-        // Ambiance trône : rouge sombre et doré
+        // Ambiance trône : rouge sombre et doré — plus éclairé
         var globalGO = new GameObject("GlobalLight");
         globalGO.transform.SetParent(root.transform);
         var gl = globalGO.AddComponent<Light2D>();
         gl.lightType = Light2D.LightType.Global;
-        gl.intensity = 0.30f;
-        gl.color     = new Color(0.9f, 0.5f, 0.3f);
+        gl.intensity = 0.62f;   // augmenté (0.30 → 0.62) — niveau 5 plus lisible
+        gl.color     = new Color(0.95f, 0.60f, 0.35f);
 
         // Trône en feu au fond
         var throneGO = new GameObject("ThroneLight");
@@ -2850,10 +2865,10 @@ public static class GameSceneBuilder
             cGO.transform.position = p;
             var cl = cGO.AddComponent<Light2D>();
             cl.lightType             = Light2D.LightType.Point;
-            cl.color                 = new Color(1.0f, 0.75f, 0.3f);
-            cl.intensity             = 0.55f;
+            cl.color                 = new Color(1.0f, 0.80f, 0.35f);
+            cl.intensity             = 0.85f;   // colonnes plus lumineuses
             cl.pointLightInnerRadius = 0.5f;
-            cl.pointLightOuterRadius = 4.5f;
+            cl.pointLightOuterRadius = 6.0f;
         }
 
         // Portail victoire

@@ -18,7 +18,7 @@ public class CameraFollow : MonoBehaviour
     [SerializeField] private float     smoothSpeed = 5f;
     // offset.x = 0 (pas de décalage latéral — évite de montrer trop peu devant)
     // offset.y = 2.2 = camera centrée sur le haut du personnage (sprite ~2.7u de haut)
-    [SerializeField] private Vector2   offset      = new Vector2(0f, 2.2f);
+    [SerializeField] private Vector2   offset      = new Vector2(0f, 1.0f);
 
     [Header("Pixel-snapping anti-shimmer")]
     [Tooltip("PPU du projet (100 pour les backgrounds Swamp, 32 par défaut).\n" +

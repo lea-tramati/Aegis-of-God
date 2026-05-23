@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 /// <summary>
 /// Pièce animée à collecter — palette Aegis of God.
@@ -13,6 +16,10 @@ using UnityEngine;
 /// Le bob sinusoïdal la rend visible et attrayante.
 ///
 /// La valeur est ajoutée au score via HUDManager.Instance.AddScore().
+///
+/// AUTO-LOAD : si frames[] n'est pas assigné dans l'Inspector, la pièce
+/// cherche automatiquement ses sprites dans Assets/Coins/coins/ selon
+/// son type (B1-B3 / S1-S3 / G1-G3).
 /// </summary>
 public enum CoinType { Bronze = 1, Silver = 5, Gold = 10 }
 
@@ -24,7 +31,7 @@ public class Coin : MonoBehaviour
     [SerializeField] public CoinType type = CoinType.Bronze;
 
     [Header("Sprites — 3 frames de rotation")]
-    [Tooltip("Assigner B1/B2/B3, S1/S2/S3 ou G1/G2/G3 selon le type")]
+    [Tooltip("Laisser vide : la pièce charge automatiquement B1-B3 / S1-S3 / G1-G3")]
     [SerializeField] private Sprite[] frames;
 
     [Header("Animation")]
@@ -46,10 +53,21 @@ public class Coin : MonoBehaviour
 
     // ─────────────────────────────────────────────────────────────────────────
 
+    private void Awake()
+    {
+        // Auto-chargement des sprites si frames[] est vide ou non assigné
+        if (frames == null || frames.Length == 0)
+            TryAutoLoadFrames();
+    }
+
     private void Start()
     {
         origin = transform.position;
         sr     = GetComponent<SpriteRenderer>();
+
+        // Dernier recours si Awake n'a pas trouvé les sprites
+        if (frames == null || frames.Length == 0)
+            TryAutoLoadFrames();
 
         if (sr != null && frames != null && frames.Length > 0 && frames[0] != null)
             sr.sprite = frames[0];
@@ -77,6 +95,37 @@ public class Coin : MonoBehaviour
         if (!other.CompareTag("Player")) return;
         HUDManager.Instance?.AddScore(Value);
         Destroy(gameObject);
+    }
+
+    // ── Auto-chargement sprites ───────────────────────────────────────────────
+
+    private void TryAutoLoadFrames()
+    {
+        string prefix = type == CoinType.Gold   ? "G" :
+                        type == CoinType.Silver  ? "S" : "B";
+
+#if UNITY_EDITOR
+        // En mode éditeur : charge directement depuis Assets/
+        var loaded = new Sprite[3];
+        bool ok = true;
+        for (int i = 1; i <= 3; i++)
+        {
+            string path = $"Assets/Coins/coins/{prefix}{i}.png";
+            var spr = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (spr == null) { ok = false; break; }
+            loaded[i - 1] = spr;
+        }
+        if (ok) frames = loaded;
+#else
+        // En build : charge depuis Resources/Coins/ (si les sprites y sont copiés)
+        var loaded = new System.Collections.Generic.List<Sprite>();
+        for (int i = 1; i <= 3; i++)
+        {
+            var spr = Resources.Load<Sprite>($"Coins/{prefix}{i}");
+            if (spr != null) loaded.Add(spr);
+        }
+        if (loaded.Count > 0) frames = loaded.ToArray();
+#endif
     }
 
     // ── Gizmo (Inspector en mode Édition) ────────────────────────────────────

@@ -176,7 +176,7 @@ public static class CinematicBuilder
         Debug.Log("[CinematicBuilder] DramaticZoom créé dans la scène.");
     }
 
-    private static void EnsureCinematicInScene()
+    public static void EnsureCinematicInScene()
     {
         // Chercher un CinematicEffect existant (y compris les GO inactifs)
 #if UNITY_6000_0_OR_NEWER

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -7,19 +8,10 @@ using UnityEngine;
 /// <summary>
 /// CoinBuilder — Tools > Coins > …
 ///
-/// Source : Assets/Coins/coins/CoinsV2_outline_18x18res.png
-///   — Spritesheet tuilé 18×18 px par frame.
-///   — Slicé automatiquement selon les dimensions de l'image.
-///   — Les frames sont distribuées par type :
-///       Bronze → frames [0 .. framesPerType-1]
-///       Silver → frames [framesPerType .. 2*framesPerType-1]
-///       Gold   → frames [2*framesPerType .. 3*framesPerType-1]
-///     Si l'image n'a pas assez de frames pour 3 types, Silver et Gold
-///     réutilisent les frames de Bronze (teintées par SpriteRenderer.color).
-///
-/// ① Import sprites   — configure le spritesheet (PPU=32, Point, slice 18×18)
+/// ① Import sprites   — configure le spritesheet CoinsV2 (PPU=64, Point, slice 18×18)
 /// ② Create prefabs   — CoinBronze/Silver/Gold.prefab dans Assets/Prefabs/Coins/
-/// ③ Place in scene   — place des pièces dans la scène active
+/// ③ Place in scene   — place des pièces (via prefabs) dans la scène active
+/// ④ Fix Coins in Active Scene — câble les sprites B/S/G aux Coin déjà dans la scène
 /// </summary>
 public static class CoinBuilder
 {
@@ -28,9 +20,14 @@ public static class CoinBuilder
     private const int    FrameSize  = 18;   // px par frame
 
     // Teintes par type (blanc = couleur native du sprite)
-    private static readonly Color ColorBronze = new Color(1.00f, 0.75f, 0.35f);  // or-bronze chaud
-    private static readonly Color ColorSilver = new Color(0.85f, 0.90f, 0.95f);  // argent froid
-    private static readonly Color ColorGold   = new Color(1.00f, 0.95f, 0.30f);  // or lumineux
+    private static readonly Color ColorBronze = new Color(1.00f, 0.75f, 0.35f);
+    private static readonly Color ColorSilver = new Color(0.85f, 0.90f, 0.95f);
+    private static readonly Color ColorGold   = new Color(1.00f, 0.95f, 0.30f);
+
+    // Sprites individuels B/S/G (dans Assets/Coins/coins/)
+    private static readonly string[] BronzePaths = { "Assets/Coins/coins/B1.png", "Assets/Coins/coins/B2.png", "Assets/Coins/coins/B3.png" };
+    private static readonly string[] SilverPaths = { "Assets/Coins/coins/S1.png", "Assets/Coins/coins/S2.png", "Assets/Coins/coins/S3.png" };
+    private static readonly string[] GoldPaths   = { "Assets/Coins/coins/G1.png", "Assets/Coins/coins/G2.png", "Assets/Coins/coins/G3.png" };
 
     // ─────────────────────────────────────────────────────────────────────────
     // Menus
@@ -70,8 +67,38 @@ public static class CoinBuilder
         Debug.Log("[CoinBuilder] ✓ Pièces placées dans la scène. Ctrl+S pour sauvegarder.");
     }
 
+    /// <summary>
+    /// Trouve tous les Coin dans la scène ouverte et assigne automatiquement
+    /// les sprites individuels B1-B3 / S1-S3 / G1-G3 selon le type.
+    /// Idéal pour câbler des pièces placées manuellement dans l'Inspecteur.
+    /// </summary>
+    [MenuItem("Tools/Coins/④ Fix Coins in Active Scene (assign B/S/G sprites)")]
+    public static void FixCoinsInActiveScene()
+    {
+        EnsureIndividualCoinSprites();
+
+        int fixed2 = 0;
+#if UNITY_6000_0_OR_NEWER
+        var coins = Object.FindObjectsByType<Coin>(FindObjectsInactive.Include);
+#else
+        var coins = Object.FindObjectsOfType<Coin>(true);
+#endif
+        foreach (var coin in coins)
+            if (AssignCoinFrames(coin)) fixed2++;
+
+        if (fixed2 > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            Debug.Log($"[CoinBuilder] ✓ {fixed2} pièce(s) câblée(s) (B/S/G). Ctrl+S pour sauvegarder.");
+        }
+        else
+        {
+            Debug.Log("[CoinBuilder] Aucune pièce à corriger (toutes déjà câblées ou aucune dans la scène).");
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
-    // ① Import
+    // ① Import spritesheet
     // ─────────────────────────────────────────────────────────────────────────
 
     private static bool EnsureSheetExists()
@@ -82,48 +109,36 @@ public static class CoinBuilder
         return false;
     }
 
-    /// <summary>
-    /// Configure le TextureImporter du spritesheet :
-    ///   — Type = Sprite, PPU = 32, FilterMode = Point, RGBA32
-    ///   — SpriteImportMode = Multiple
-    ///   — Slice automatique par cellule 18×18
-    /// </summary>
     private static void ConfigureSheet()
     {
         var importer = AssetImporter.GetAtPath(SheetPath) as TextureImporter;
         if (importer == null) { Debug.LogError("[CoinBuilder] TextureImporter null pour " + SheetPath); return; }
 
         bool dirty = false;
-
-        if (importer.textureType    != TextureImporterType.Sprite)      { importer.textureType    = TextureImporterType.Sprite; dirty = true; }
-        if (importer.spriteImportMode != SpriteImportMode.Multiple)      { importer.spriteImportMode = SpriteImportMode.Multiple; dirty = true; }
-        if (importer.spritePixelsPerUnit != 64f)                          { importer.spritePixelsPerUnit = 64f; dirty = true; }
-        if (importer.filterMode     != FilterMode.Point)                 { importer.filterMode     = FilterMode.Point; dirty = true; }
-        if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; dirty = true; }
+        if (importer.textureType         != TextureImporterType.Sprite)            { importer.textureType         = TextureImporterType.Sprite;        dirty = true; }
+        if (importer.spriteImportMode    != SpriteImportMode.Multiple)             { importer.spriteImportMode    = SpriteImportMode.Multiple;          dirty = true; }
+        if (importer.spritePixelsPerUnit != 64f)                                    { importer.spritePixelsPerUnit = 64f;                                dirty = true; }
+        if (importer.filterMode          != FilterMode.Point)                      { importer.filterMode          = FilterMode.Point;                   dirty = true; }
+        if (importer.textureCompression  != TextureImporterCompression.Uncompressed){ importer.textureCompression  = TextureImporterCompression.Uncompressed; dirty = true; }
 
         var ps = importer.GetDefaultPlatformTextureSettings();
         if (ps.format != TextureImporterFormat.RGBA32) { ps.format = TextureImporterFormat.RGBA32; importer.SetPlatformTextureSettings(ps); dirty = true; }
 
-        // Slice par grille 18×18
         if (dirty) { EditorUtility.SetDirty(importer); importer.SaveAndReimport(); }
-
-        // Recalculer les SpriteMetaData (slice grille)
         SliceByGrid(importer);
-
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
     }
 
-    /// <summary>Découpe l'image en cellules 18×18, en remplissant importer.spritesheet.</summary>
     private static void SliceByGrid(TextureImporter importer)
     {
-        // Charger la texture raw pour connaître ses dimensions
         var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(SheetPath);
         if (tex == null) { Debug.LogWarning("[CoinBuilder] Texture2D non trouvée pour slice."); return; }
 
-        int cols = Mathf.Max(1, tex.width  / FrameSize);
-        int rows = Mathf.Max(1, tex.height / FrameSize);
+        int cols  = Mathf.Max(1, tex.width  / FrameSize);
+        int rows  = Mathf.Max(1, tex.height / FrameSize);
         int total = cols * rows;
 
+#pragma warning disable CS0618
         var metas = new SpriteMetaData[total];
         for (int r = 0; r < rows; r++)
         for (int c = 0; c < cols; c++)
@@ -131,18 +146,18 @@ public static class CoinBuilder
             int i = r * cols + c;
             metas[i] = new SpriteMetaData
             {
-                name   = $"coin_{i:00}",
-                rect   = new Rect(c * FrameSize, (rows - 1 - r) * FrameSize, FrameSize, FrameSize),
-                pivot  = new Vector2(0.5f, 0.5f),
+                name      = $"coin_{i:00}",
+                rect      = new Rect(c * FrameSize, (rows - 1 - r) * FrameSize, FrameSize, FrameSize),
+                pivot     = new Vector2(0.5f, 0.5f),
                 alignment = (int)SpriteAlignment.Center,
             };
         }
-
         importer.spritesheet = metas;
+#pragma warning restore CS0618
+
         EditorUtility.SetDirty(importer);
         importer.SaveAndReimport();
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-
         Debug.Log($"[CoinBuilder] Slice : {cols}×{rows} = {total} sprites (image {tex.width}×{tex.height}px).");
     }
 
@@ -153,8 +168,7 @@ public static class CoinBuilder
     private static List<Sprite> LoadSlicedSprites()
     {
         var list = new List<Sprite>();
-        var assets = AssetDatabase.LoadAllAssetsAtPath(SheetPath);
-        foreach (var a in assets)
+        foreach (var a in AssetDatabase.LoadAllAssetsAtPath(SheetPath))
             if (a is Sprite s) list.Add(s);
         list.Sort((a, b) => string.Compare(a.name, b.name, System.StringComparison.Ordinal));
         return list;
@@ -165,11 +179,9 @@ public static class CoinBuilder
         if (!Directory.Exists(PrefabsDir)) Directory.CreateDirectory(PrefabsDir);
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
-        int total = sprites.Count;
-        // Distribuer les frames parmi 3 types
+        int total         = sprites.Count;
         int framesPerType = Mathf.Max(1, total / 3);
-        // Si moins de 3 types disponibles, tous utilisent les frames existantes
-        int available = Mathf.Min(total, framesPerType);
+        int available     = Mathf.Min(total, framesPerType);
 
         var data = new (string name, CoinType type, int start, int count, Color tint)[]
         {
@@ -180,28 +192,22 @@ public static class CoinBuilder
 
         foreach (var (prefabName, coinType, start, count, tint) in data)
         {
-            // Si pas assez de sprites, les types supérieurs réutilisent les premiers
             var frames = new Sprite[count];
             for (int i = 0; i < count; i++)
-            {
-                int idx = (start + i) % total;  // modulo → réutilise si pas assez
-                frames[i] = sprites[idx];
-            }
+                frames[i] = sprites[(start + i) % total];
 
-            string prefabPath = $"{PrefabsDir}/{prefabName}.prefab";
-
-            var go = new GameObject(prefabName);
-
+            var go              = new GameObject(prefabName);
             var sr              = go.AddComponent<SpriteRenderer>();
             sr.sprite           = frames[0];
             sr.color            = tint;
             sr.sortingLayerName = "front";
-            sr.sortingOrder     = 5 + (int)coinType / 5;   // Bronze=5, Silver=6, Gold=7
+            sr.sortingOrder     = 5 + (int)coinType / 5;
 
-            var coin = go.AddComponent<Coin>();
-            var so   = new SerializedObject(coin);
-            so.FindProperty("type")?.Let(p => p.intValue = (int)coinType);
-            var framesProp = so.FindProperty("frames");
+            var coin        = go.AddComponent<Coin>();
+            var so          = new SerializedObject(coin);
+            var typeProp    = so.FindProperty("type");
+            if (typeProp != null) typeProp.intValue = (int)coinType;
+            var framesProp  = so.FindProperty("frames");
             if (framesProp != null)
             {
                 framesProp.ClearArray();
@@ -215,14 +221,14 @@ public static class CoinBuilder
             col.isTrigger = true;
             col.radius    = 0.18f;
 
-            PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
+            PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabsDir}/{prefabName}.prefab");
             Object.DestroyImmediate(go);
-            Debug.Log($"[CoinBuilder] {prefabName} : {frames.Length} frame(s) — {prefabPath}");
+            Debug.Log($"[CoinBuilder] {prefabName} : {frames.Length} frame(s)");
         }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // ③ Placement dans la scène
+    // ③ Placement dans la scène via prefabs
     // ─────────────────────────────────────────────────────────────────────────
 
     private static void PlaceCoins()
@@ -235,25 +241,19 @@ public static class CoinBuilder
                 new( 22f, -0.3f), new( 23f, -0.3f), new( 24f, -0.3f),
             }),
             ("CoinSilver", new Vector2[] {
-                new( 15f,  4.5f),
-                new( 30f, -0.3f),
-                new( 40f,  2.2f),
+                new( 15f,  4.5f), new( 30f, -0.3f), new( 40f,  2.2f),
             }),
             ("CoinGold", new Vector2[] {
-                new( 20f,  6.5f),
-                new( 50f,  2.2f),
+                new( 20f,  6.5f), new( 50f,  2.2f),
             }),
         };
 
-        var root = GameObject.Find("Coins");
-        if (root == null) root = new GameObject("Coins");
-
+        var root = GameObject.Find("Coins") ?? new GameObject("Coins");
         int total = 0;
         foreach (var (prefabName, positions) in layout)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsDir}/{prefabName}.prefab");
-            if (prefab == null) { Debug.LogWarning($"[CoinBuilder] Prefab manquant : {prefabName}. Lance d'abord ②."); continue; }
-
+            if (prefab == null) { Debug.LogWarning($"[CoinBuilder] Prefab manquant : {prefabName}."); continue; }
             foreach (var pos in positions)
             {
                 var inst = PrefabUtility.InstantiatePrefab(prefab) as GameObject;
@@ -266,15 +266,87 @@ public static class CoinBuilder
         }
         Debug.Log($"[CoinBuilder] {total} pièce(s) placée(s) (parent : Coins).");
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // ④ Fix sprites individuels B/S/G sur les Coin déjà dans la scène
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private static void EnsureIndividualCoinSprites()
+    {
+        var allPaths = BronzePaths.Concat(SilverPaths).Concat(GoldPaths).ToArray();
+        int reimported = 0;
+        foreach (var path in allPaths)
+        {
+            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (imp == null) continue;
+            bool dirty = false;
+            if (imp.textureType         != TextureImporterType.Sprite)             { imp.textureType         = TextureImporterType.Sprite;        dirty = true; }
+            if (imp.spriteImportMode    != SpriteImportMode.Single)                { imp.spriteImportMode    = SpriteImportMode.Single;            dirty = true; }
+            if (imp.filterMode          != FilterMode.Point)                       { imp.filterMode          = FilterMode.Point;                   dirty = true; }
+            if (imp.spritePixelsPerUnit != 64)                                      { imp.spritePixelsPerUnit = 64;                                 dirty = true; }
+            if (imp.textureCompression  != TextureImporterCompression.Uncompressed) { imp.textureCompression  = TextureImporterCompression.Uncompressed; dirty = true; }
+            if (dirty) { imp.SaveAndReimport(); reimported++; }
+        }
+        if (reimported > 0) AssetDatabase.Refresh();
+    }
+
+    private static bool AssignCoinFrames(Coin coin)
+    {
+        string[] paths = coin.type == CoinType.Gold   ? GoldPaths   :
+                         coin.type == CoinType.Silver  ? SilverPaths :
+                                                         BronzePaths;
+
+        var sprites = paths.Select(p => AssetDatabase.LoadAssetAtPath<Sprite>(p)).ToArray();
+        if (sprites.Any(s => s == null)) return false;
+
+        var so         = new SerializedObject(coin);
+        var framesProp = so.FindProperty("frames");
+        if (framesProp == null) return false;
+
+        // Déjà câblé correctement ?
+        if (framesProp.arraySize == sprites.Length)
+        {
+            bool ok = true;
+            for (int i = 0; i < sprites.Length; i++)
+                if (framesProp.GetArrayElementAtIndex(i).objectReferenceValue == null) { ok = false; break; }
+            if (ok) return false;
+        }
+
+        framesProp.arraySize = sprites.Length;
+        for (int i = 0; i < sprites.Length; i++)
+            framesProp.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+        so.ApplyModifiedProperties();
+
+        // Sprite initial sur le SpriteRenderer si absent
+        var sr = coin.GetComponent<SpriteRenderer>();
+        if (sr != null && sr.sprite == null)
+        {
+            var srSO = new SerializedObject(sr);
+            var sp   = srSO.FindProperty("m_Sprite");
+            if (sp != null) { sp.objectReferenceValue = sprites[0]; srSO.ApplyModifiedProperties(); }
+        }
+
+        // S'assurer que le Collider est un trigger
+        var col = coin.GetComponent<Collider2D>();
+        if (col != null && !col.isTrigger)
+        {
+            var cSO = new SerializedObject(col);
+            var tp  = cSO.FindProperty("m_IsTrigger");
+            if (tp != null) { tp.boolValue = true; cSO.ApplyModifiedProperties(); }
+        }
+
+        EditorUtility.SetDirty(coin.gameObject);
+        return true;
+    }
 }
 
 // ── Extension helper ──────────────────────────────────────────────────────────
 
 internal static class SerializedPropertyExt
 {
-    /// <summary>Execute an action on a property only if it's non-null (null-safe let).</summary>
-    public static void Let(this UnityEditor.SerializedProperty prop,
-                           System.Action<UnityEditor.SerializedProperty> action)
+    /// <summary>Execute an action on a property only if non-null.</summary>
+    public static void Let(this SerializedProperty prop,
+                           System.Action<SerializedProperty> action)
     {
         if (prop != null) action(prop);
     }

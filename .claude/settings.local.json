@@ -21,7 +21,8 @@
       "Bash(Select-Object Name, LastWriteTime)",
       "Bash(awk '/m_Name: Player/{found=1} found && /m_LocalScale/{print NR\": \"$0; found=0}' Assets/Scenes/GameScene.unity)",
       "Bash(awk -F: ' *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(Test-Path \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\Assets\\\\Editor\\\\CoinBuilder.cs\")"
     ]
   }
 }

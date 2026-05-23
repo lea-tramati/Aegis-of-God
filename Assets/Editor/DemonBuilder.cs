@@ -120,7 +120,7 @@ public static class DemonBuilder
         go.transform.SetParent(parent, false);
         go.transform.position = pos;
         // Scale ×1.35 → même taille monde que le joueur (200px/PPU100 × 1.35 = 2.7u)
-        go.transform.localScale = new Vector3(1.35f, 1.35f, 1f);
+        go.transform.localScale = new Vector3(1.65f, 1.65f, 1f);   // légèrement agrandi (L3-L5)
 
         int enemyLayer = LayerMask.NameToLayer("Enemy");
         if (enemyLayer >= 0) go.layer = enemyLayer;

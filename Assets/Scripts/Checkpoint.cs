@@ -11,6 +11,6 @@ public class Checkpoint : MonoBehaviour
         other.GetComponent<PlayerHealth>()?.SetSpawnPoint(transform.position);
         // Visual feedback — tint the checkpoint sprite
         var sr = GetComponent<SpriteRenderer>();
-        if (sr != null) sr.color = new Color(1f, 0.8f, 0.2f);
+        if (sr != null) sr.color = new Color(0.9f, 0.1f, 0.1f);   // rouge vif (activé)
     }
 }
