@@ -1,5 +1,4 @@
 using UnityEditor;
-using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -26,7 +25,52 @@ using TMPro;
 /// </summary>
 public static class MenuSceneBuilder
 {
-    private const string MusicPath = "Assets/Audio/Kagenohana-timestrech(1).mp3";
+    private const string MusicPath = "Assets/Audio/Minna Daredemo.mp3";
+
+    /// <summary>
+    /// Câble uniquement les onClick des boutons — sans toucher au reste de la scène.
+    /// JOUER → MainMenu.PlayGame   QUITTER → MainMenu.QuitGame   Mute → MenuMuteButton.Toggle
+    /// </summary>
+    [MenuItem("Tools/Fix Main Menu Buttons")]
+    public static void FixMenuButtons()
+    {
+        var mainMenu  = Object.FindAnyObjectByType<MainMenu>();
+        var muteComp  = Object.FindAnyObjectByType<MenuMuteButton>();
+
+        if (mainMenu == null)
+        {
+            EditorUtility.DisplayDialog("Erreur", "Aucun composant MainMenu trouvé dans la scène.\nOuvre Main Menu.unity d'abord.", "OK");
+            return;
+        }
+
+        int wired = 0;
+
+        var playBtn  = FindButtonByName("Btn_JOUER");
+        var quitBtn  = FindButtonByName("Btn_QUITTER");
+        var muteBtn  = FindButtonByName("Btn_Mute");
+
+        if (playBtn  != null) { WireButton(playBtn,  mainMenu, "PlayGame");  wired++; }
+        if (quitBtn  != null) { WireButton(quitBtn,  mainMenu, "QuitGame");  wired++; }
+        if (muteComp != null && muteBtn != null)
+            { WireButton(muteBtn, muteComp, "Toggle"); wired++; }
+
+        if (wired > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            Debug.Log($"[Menu] ✓ {wired} bouton(s) câblé(s). Ctrl+S pour sauvegarder.");
+        }
+        else
+        {
+            Debug.LogWarning("[Menu] Aucun bouton trouvé (Btn_JOUER / Btn_QUITTER / Btn_Mute).");
+        }
+    }
+
+    private static Button FindButtonByName(string goName)
+    {
+        foreach (var btn in Object.FindObjectsByType<Button>(FindObjectsInactive.Include))
+            if (btn.gameObject.name == goName) return btn;
+        return null;
+    }
 
     [MenuItem("Tools/Build Main Menu")]
     public static void BuildMenu()
@@ -258,7 +302,7 @@ public static class MenuSceneBuilder
         soMute2.ApplyModifiedProperties();
         EditorUtility.SetDirty(muteComp);
 
-        UnityEventTools.AddVoidPersistentListener(muteBtn.onClick, muteComp.Toggle);
+        WireButton(muteBtn, muteComp, "Toggle");
         EditorUtility.SetDirty(muteGO);
 
         // ── 9. Panneau central semi-transparent ───────────────────────────────
@@ -329,12 +373,10 @@ public static class MenuSceneBuilder
 
         // ── 11. Boutons câblés ────────────────────────────────────────────────
         var playBtn = MakeButton(panel.transform, "JOUER",   110f);
-        UnityEventTools.AddVoidPersistentListener(playBtn.onClick, mainMenu.PlayGame);
-        EditorUtility.SetDirty(playBtn.gameObject);
+        WireButton(playBtn, mainMenu, "PlayGame");
 
         var quitBtn = MakeButton(panel.transform, "QUITTER", 110f);
-        UnityEventTools.AddVoidPersistentListener(quitBtn.onClick, mainMenu.QuitGame);
-        EditorUtility.SetDirty(quitBtn.gameObject);
+        WireButton(quitBtn, mainMenu, "QuitGame");
 
         // ── Finaliser ─────────────────────────────────────────────────────────
         // Enregistrer automatiquement l'ordre des scènes (Main Menu en index 0)
@@ -393,6 +435,36 @@ public static class MenuSceneBuilder
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color     = color;
         tmp.textWrappingMode = TextWrappingModes.NoWrap;
+    }
+
+    /// <summary>
+    /// Câble un listener persistant sur un Button via SerializedProperty.
+    /// Plus fiable qu'UnityEventTools.AddVoidPersistentListener quand le
+    /// component target vient d'être créé dans la même frame (évite m_Target=0).
+    /// </summary>
+    private static void WireButton(Button btn, Object target, string methodName)
+    {
+        var so    = new SerializedObject(btn);
+        var calls = so.FindProperty("m_OnClick.m_PersistentCalls.m_Calls");
+
+        // Supprimer les entrées dupliquées pour cette méthode
+        for (int i = calls.arraySize - 1; i >= 0; i--)
+        {
+            var existing = calls.GetArrayElementAtIndex(i);
+            if (existing.FindPropertyRelative("m_MethodName").stringValue == methodName)
+                calls.DeleteArrayElementAtIndex(i);
+        }
+
+        calls.arraySize++;
+        var call = calls.GetArrayElementAtIndex(calls.arraySize - 1);
+        call.FindPropertyRelative("m_Target").objectReferenceValue             = target;
+        call.FindPropertyRelative("m_TargetAssemblyTypeName").stringValue      =
+            $"{target.GetType().FullName}, {target.GetType().Assembly.GetName().Name}";
+        call.FindPropertyRelative("m_MethodName").stringValue                  = methodName;
+        call.FindPropertyRelative("m_Mode").intValue                           = 1; // Void
+        call.FindPropertyRelative("m_CallState").intValue                      = 2; // RuntimeOnly
+        so.ApplyModifiedProperties();
+        EditorUtility.SetDirty(btn.gameObject);
     }
 
     private static Button MakeButton(Transform parent, string label, float height)

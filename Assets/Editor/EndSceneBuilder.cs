@@ -1,5 +1,4 @@
 using UnityEditor;
-using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -25,19 +24,76 @@ using TMPro;
 /// </summary>
 public static class EndSceneBuilder
 {
+    /// <summary>
+    /// Câble uniquement les onClick des boutons — sans toucher au reste de la scène.
+    /// PLAY AGAIN → EndScreen.ReplayLevel   MAIN MENU → ReturnToMenu   QUIT → QuitGame
+    /// </summary>
+    [MenuItem("Tools/Fix End Screen Buttons")]
+    public static void FixEndScreenButtons()
+    {
+        var endScreen = Object.FindAnyObjectByType<EndScreen>();
+
+        if (endScreen == null)
+        {
+            EditorUtility.DisplayDialog("Erreur", "Aucun composant EndScreen trouvé dans la scène.\nOuvre EndScreen.unity d'abord.", "OK");
+            return;
+        }
+
+        int wired = 0;
+
+        var replayBtn = FindButtonByName("Btn_PLAY AGAIN");
+        var menuBtn   = FindButtonByName("Btn_MAIN MENU");
+        var quitBtn   = FindButtonByName("Btn_QUIT");
+
+        if (replayBtn != null) { WireButton(replayBtn, endScreen, "ReplayLevel");  wired++; }
+        if (menuBtn   != null) { WireButton(menuBtn,   endScreen, "ReturnToMenu"); wired++; }
+        if (quitBtn   != null) { WireButton(quitBtn,   endScreen, "QuitGame");     wired++; }
+
+        if (wired > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            Debug.Log($"[End] ✓ {wired} bouton(s) câblé(s). Ctrl+S pour sauvegarder.");
+        }
+        else
+        {
+            Debug.LogWarning("[End] Aucun bouton trouvé (Btn_PLAY AGAIN / Btn_MAIN MENU / Btn_QUIT).");
+        }
+    }
+
+    private static Button FindButtonByName(string goName)
+    {
+        foreach (var btn in Object.FindObjectsByType<Button>(FindObjectsInactive.Include))
+            if (btn.gameObject.name == goName) return btn;
+        return null;
+    }
+
     [MenuItem("Tools/Build End Screen")]
     public static void BuildEndScreen()
     {
-        // ── 1. Supprimer UNIQUEMENT l'ancienne UI et les effets parasites ────────
-        // ⚠ On NE supprime PAS ParallaxLayers ni la caméra :
-        //   l'utilisateur a positionné sa scène manuellement → on la préserve.
-        foreach (var name in new[] { "EndCanvas", "EndScreenManager" })
-        {
-            var old = GameObject.Find(name);
-            if (old != null) Object.DestroyImmediate(old);
-        }
+        // ── 1. Nettoyage par TYPE — élimine les doublons "Nom (1)", "Nom (2)"… ──
+        // ⚠ On NE supprime PAS la caméra ni ParallaxLayers (fond placé manuellement).
 
-        // Particules de neige (clignotements visuels indésirables)
+        // Tous les Canvas (EndCanvas, EndCanvas (1)…)
+        foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include))
+            if (c != null) { Debug.Log($"[End] Canvas supprimé : {c.gameObject.name}"); Object.DestroyImmediate(c.gameObject); }
+
+        // Tous les EndScreen managers (EndScreenManager, EndScreenManager (1)…)
+        foreach (var e in Object.FindObjectsByType<EndScreen>(FindObjectsInactive.Include))
+            if (e != null) { Debug.Log($"[End] EndScreen supprimé : {e.gameObject.name}"); Object.DestroyImmediate(e.gameObject); }
+
+        // Tous les EventSystem (EventSystem, EventSystem (1)…) — recréé proprement dessous
+        foreach (var es in Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include))
+            if (es != null) { Debug.Log($"[End] EventSystem supprimé : {es.gameObject.name}"); Object.DestroyImmediate(es.gameObject); }
+
+        // AudioManager présent dans la scène (recréé dessous)
+        foreach (var am in Object.FindObjectsByType<AudioManager>(FindObjectsInactive.Include))
+            if (am != null) { Debug.Log($"[End] AudioManager supprimé : {am.gameObject.name}"); Object.DestroyImmediate(am.gameObject); }
+
+        // SceneBootstrap résiduel
+        foreach (var sb in Object.FindObjectsByType<SceneBootstrap>(FindObjectsInactive.Include))
+            if (sb != null) Object.DestroyImmediate(sb.gameObject);
+
+        // Particules de neige
         foreach (var sp in Object.FindObjectsByType<SnowParticles>(FindObjectsInactive.Include))
             if (sp != null) { Debug.Log($"[End] SnowParticles supprimé : {sp.gameObject.name}"); Object.DestroyImmediate(sp.gameObject); }
 
@@ -45,12 +101,12 @@ public static class EndSceneBuilder
         foreach (var ce in Object.FindObjectsByType<CinematicEffect>(FindObjectsInactive.Include))
             if (ce != null) { Debug.Log($"[End] CinematicEffect supprimé : {ce.gameObject.name}"); Object.DestroyImmediate(ce.gameObject); }
 
-        // ── 2. GlobalLight (recréé proprement) ───────────────────────────────
-        // On supprime l'ancien GlobalLight s'il existe, puis on en recrée un
-        // qui couvre TOUTES les sorting layers du projet → aucun voile au Play.
-        var oldLight = GameObject.Find("GlobalLight");
-        if (oldLight != null) Object.DestroyImmediate(oldLight);
+        // GlobalLight en doublon — on garde seulement celui qu'on va recréer
+        foreach (var gl in Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include))
+            if (gl != null && gl.lightType == Light2D.LightType.Global)
+            { Debug.Log($"[End] GlobalLight supprimé : {gl.gameObject.name}"); Object.DestroyImmediate(gl.gameObject); }
 
+        // ── 2. GlobalLight (recréé proprement) ───────────────────────────────
         var lightGO = new GameObject("GlobalLight");
         var light2d = lightGO.AddComponent<Light2D>();
         light2d.lightType = Light2D.LightType.Global;
@@ -66,17 +122,25 @@ public static class EndSceneBuilder
             prop.GetArrayElementAtIndex(i).intValue = layers[i].id;
         so.ApplyModifiedPropertiesWithoutUndo();
 
-        // ── 3. EventSystem (créé si absent) ───────────────────────────────────
-        if (GameObject.Find("EventSystem") == null)
+        // ── 3. EventSystem (un seul, propre) ──────────────────────────────────
         {
             var es = new GameObject("EventSystem");
             es.AddComponent<EventSystem>();
             es.AddComponent<StandaloneInputModule>();
         }
 
-        // ── 4. Manager (callbacks uniquement) ────────────────────────────────
+        // ── 4. Manager (callbacks + bootstrap audio) ─────────────────────────
         var mgrGO     = new GameObject("EndScreenManager");
         var endScreen = mgrGO.AddComponent<EndScreen>();
+
+        // SceneBootstrap : garantit qu'AudioManager existe si la scène est
+        // ouverte directement (sans passer par les niveaux) et lance la musique.
+        mgrGO.AddComponent<SceneBootstrap>();
+
+        // AudioManager avec Minna Daredemo câblé (fallback si ouverture directe).
+        // Si un AudioManager DontDestroyOnLoad existe déjà (venu des niveaux),
+        // ce nouvel objet se détruira lui-même dans AudioManager.Awake().
+        GameSceneBuilder.BuildGameAudio();
 
         // ── 5. Canvas ─────────────────────────────────────────────────────────
         var canvasGO = new GameObject("EndCanvas");
@@ -131,13 +195,13 @@ public static class EndSceneBuilder
 
         // ── 8. Boutons câblés de façon persistante ────────────────────────────
         var replayBtn = MakeButton(panel.transform, "PLAY AGAIN");
-        UnityEventTools.AddVoidPersistentListener(replayBtn.onClick, endScreen.ReplayLevel);
+        WireButton(replayBtn, endScreen, "ReplayLevel");
 
         var menuBtn = MakeButton(panel.transform, "MAIN MENU");
-        UnityEventTools.AddVoidPersistentListener(menuBtn.onClick, endScreen.ReturnToMenu);
+        WireButton(menuBtn, endScreen, "ReturnToMenu");
 
         var quitBtn = MakeButton(panel.transform, "QUIT");
-        UnityEventTools.AddVoidPersistentListener(quitBtn.onClick, endScreen.QuitGame);
+        WireButton(quitBtn, endScreen, "QuitGame");
 
         // ── Finaliser ─────────────────────────────────────────────────────────
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
@@ -153,6 +217,34 @@ public static class EndSceneBuilder
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Câble un listener persistant sur un Button via SerializedProperty.
+    /// Évite m_Target=0 (UnityEventTools échoue quand le component est créé dans la même frame).
+    /// </summary>
+    private static void WireButton(Button btn, Object target, string methodName)
+    {
+        var so    = new SerializedObject(btn);
+        var calls = so.FindProperty("m_OnClick.m_PersistentCalls.m_Calls");
+
+        for (int i = calls.arraySize - 1; i >= 0; i--)
+        {
+            var existing = calls.GetArrayElementAtIndex(i);
+            if (existing.FindPropertyRelative("m_MethodName").stringValue == methodName)
+                calls.DeleteArrayElementAtIndex(i);
+        }
+
+        calls.arraySize++;
+        var call = calls.GetArrayElementAtIndex(calls.arraySize - 1);
+        call.FindPropertyRelative("m_Target").objectReferenceValue        = target;
+        call.FindPropertyRelative("m_TargetAssemblyTypeName").stringValue =
+            $"{target.GetType().FullName}, {target.GetType().Assembly.GetName().Name}";
+        call.FindPropertyRelative("m_MethodName").stringValue             = methodName;
+        call.FindPropertyRelative("m_Mode").intValue                      = 1; // Void
+        call.FindPropertyRelative("m_CallState").intValue                 = 2; // RuntimeOnly
+        so.ApplyModifiedProperties();
+        EditorUtility.SetDirty(btn.gameObject);
+    }
 
     private static void MakeText(Transform parent, string text,
         float fontSize, FontStyles style, Color color,

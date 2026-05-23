@@ -308,6 +308,11 @@ public static class GameSceneBuilder
         MakeCollectible(colGO.transform, new Vector3(22f,  3.3f, 0));  // plateforme 2
         MakeCollectible(colGO.transform, new Vector3(30f,  1.8f, 0));  // plateforme 0.5
 
+        // Pièces (Bronze / Silver / Gold) — sprites coin_00… depuis CoinsV2
+        var coinSprites = CoinBuilder.LoadSheetSprites();
+        var coinsGO     = new GameObject("Coins");
+        CoinBuilder.PlaceCoinsGameScene(coinsGO.transform, coinSprites);
+
         // Fin de niveau
         BuildLevelEnd(new Vector3(46f, -2f, 0), "Level2");
 
@@ -1398,7 +1403,7 @@ public static class GameSceneBuilder
     public static void RebuildMountainBackgroundOnly()
     {
         EnsureGroundTileSprite();
-        RebuildBackgroundGeneric(BuildMountainBackground, "Fond montagne (Level 3)");
+        RebuildBackgroundGeneric(BuildSwampBackground, "Fond marais (Level 3)");
     }
 
     [MenuItem("Tools/Rebuild Castle Background Only")]
@@ -1589,7 +1594,19 @@ public static class GameSceneBuilder
 
     private static void BuildMountainBackground()
     {
-        EnsureGothicSprites();
+        // Importer HR_CastleOnTheMountains-Valrok.png en Sprite si nécessaire
+        const string mtnPath = "Assets/Background/HR_CastleOnTheMountains-Valrok.png";
+        var mtnImp = AssetImporter.GetAtPath(mtnPath) as TextureImporter;
+        if (mtnImp != null && mtnImp.textureType != TextureImporterType.Sprite)
+        {
+            mtnImp.textureType         = TextureImporterType.Sprite;
+            mtnImp.spriteImportMode    = SpriteImportMode.Single;
+            mtnImp.filterMode          = FilterMode.Bilinear;
+            mtnImp.alphaIsTransparency = true;
+            mtnImp.maxTextureSize      = 8192;
+            mtnImp.textureCompression  = TextureImporterCompression.Uncompressed;
+            mtnImp.SaveAndReimport();
+        }
 
         var root = new GameObject("ParallaxLayers").transform;
 
@@ -1605,25 +1622,26 @@ public static class GameSceneBuilder
             skySR.sprite           = skyTile;
             skySR.sortingLayerName = "front";
             skySR.sortingOrder     = -50;
-            skySR.color            = new Color(0.55f, 0.62f, 0.78f);
+            skySR.color            = new Color(0.55f, 0.62f, 0.78f);  // bleu-gris froid enneigé
             skyGO.AddComponent<ParallaxLayer>().parallaxFactor = 1.0f;
         }
 
-        var mtnSprite = AssetDatabase.LoadAssetAtPath<Sprite>(
-                            "Assets/Sprites/Gothic-Platformer/mountains.png");
-        var bgSprite  = AssetDatabase.LoadAssetAtPath<Sprite>(
-                            "Assets/Sprites/Gothic-Platformer/gothic-background.png");
+        var mtnSprite = AssetDatabase.LoadAssetAtPath<Sprite>(mtnPath);
 
-        // Montagnes lointaines — 5 instances (i=-1 à 3) pour couvrir x=-24 à x=72
-        // i=-1 → x=-24 couvre le bord gauche où démarre la caméra (vue ≈ -17 à -7)
-        for (int i = -1; i < 4; i++)
-            AddBGLayer(root, mtnSprite, i * 24f, -1f, 25f, 10f, -35, 0.88f,
-                       new Color(0.75f, 0.80f, 0.90f));  // teinte froide/bleue
+        // Château/montagne lointain — grande instance centrale, teinté bleu-gris froid (neige)
+        // parallaxFactor bas → paraît très loin derrière le joueur
+        AddBGLayer(root, mtnSprite, 26f, 0.5f, 120f, 14f, -35, 0.92f,
+                   new Color(0.65f, 0.72f, 0.90f));  // teinte froide/enneigée
 
-        // Décor de fond (ruines gothiques montagne) — 5 instances (i=-1 à 3)
-        for (int i = -1; i < 4; i++)
-            AddBGLayer(root, bgSprite, i * 22f, -2f, 23f, 9f, -25, 0.65f,
-                       new Color(0.70f, 0.73f, 0.82f));
+        // Exemplaire gauche pour couvrir le bord quand la caméra démarre à gauche (x ≈ -17)
+        AddBGLayer(root, mtnSprite, -94f, 0.5f, 120f, 14f, -35, 0.92f,
+                   new Color(0.65f, 0.72f, 0.90f));
+
+        // Décor intermédiaire légèrement plus sombre (profondeur)
+        AddBGLayer(root, mtnSprite, 26f, -1.5f, 110f, 10f, -25, 0.68f,
+                   new Color(0.50f, 0.55f, 0.72f));
+        AddBGLayer(root, mtnSprite, -84f, -1.5f, 110f, 10f, -25, 0.68f,
+                   new Color(0.50f, 0.55f, 0.72f));
 
         root.gameObject.AddComponent<ParallaxBackground>();
     }
@@ -1741,18 +1759,19 @@ public static class GameSceneBuilder
         root.gameObject.AddComponent<ParallaxBackground>();
     }
 
-    // ── AudioManager en jeu (musique Flowers of Carnage) ─────────────────────
+    // ── AudioManager en jeu (musique Minna Daredemo) ─────────────────────────
 
-    private static void BuildGameAudio()
+    public static void BuildGameAudio()
     {
         var goAM = new GameObject("AudioManager");
         var am   = goAM.AddComponent<AudioManager>();
 
-        // Kagenohana en priorité, puis Flowers of Carnage comme fallback
+        // Minna Daredemo en priorité, puis autres fallback
         AudioClip clip = null;
         foreach (var candidate in new[]
         {
-            "Assets/Audio/Kagenohana-timestrech(1).mp3",           // ← priorité
+            "Assets/Audio/Minna Daredemo.mp3",                     // ← priorité
+            "Assets/Audio/Kagenohana-timestrech(1).mp3",
             "Assets/Audio/Meiko Kaji - The Flower Of Carnage.mp3",
             "Assets/Audio/FlowersOfCarnage.mp3",
             "Assets/Audio/Flower Of Carnage.mp3",
@@ -1766,8 +1785,13 @@ public static class GameSceneBuilder
         if (clip != null)
         {
             var amSO = new SerializedObject(am);
-            var prop = amSO.FindProperty("gameMusicClip");
-            if (prop != null) { prop.objectReferenceValue = clip; amSO.ApplyModifiedProperties(); }
+            // Câbler les deux slots (menu + game) avec le même clip
+            var gameProp = amSO.FindProperty("gameMusicClip");
+            var menuProp = amSO.FindProperty("menuMusicClip");
+            if (gameProp != null) gameProp.objectReferenceValue = clip;
+            if (menuProp != null) menuProp.objectReferenceValue = clip;
+            amSO.ApplyModifiedProperties();
+            EditorUtility.SetDirty(am);
             Debug.Log($"[GSB] ♪ Musique câblée : {clip.name}");
         }
         else
@@ -1791,6 +1815,7 @@ public static class GameSceneBuilder
         AudioClip clip = null;
         foreach (var candidate in new[]
         {
+            "Assets/Audio/Minna Daredemo.mp3",                     // ← priorité
             "Assets/Audio/Kagenohana-timestrech(1).mp3",
             "Assets/Audio/Meiko Kaji - The Flower Of Carnage.mp3",
             "Assets/Audio/FlowersOfCarnage.mp3",
@@ -2519,7 +2544,7 @@ public static class GameSceneBuilder
         EnsurePlayerSpritesheets();
         AnimatorBuilder.Build();
         var camGO = BuildCamera();
-        BuildMountainBackground();   // ← montagne (spécifique Level 3)
+        BuildSwampBackground();      // ← marais (Level 3)
         BuildGameAudio();
 
         var plat = new GameObject("Platforms");
