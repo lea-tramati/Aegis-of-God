@@ -1,34 +1,23 @@
-﻿# Aegis of God
+﻿# Kage No Hana
 
-Jeu de plateforme 2D dark-fantasy développé sous Unity 6 (URP).
+A 2D dark fantasy platformer developed in Unity 6.
 
-## Jouer
+### How to play (from source code)
+1. Clone the repo
+2. Open with **Unity 6** (URP)
+3. Run the **Main Menu** scene
 
-> **Build Windows non disponible pour l'instant** — voir les sources ci-dessous.
-
-Pour jouer depuis les sources :
-1. Clone ce repo
-2. Ouvre avec **Unity 6** (Universal Render Pipeline)
-3. Lance la scène `Assets/Scenes/Main Menu.unity`
-
-## Contrôles
-
-| Touche | Action |
+### Controls
+| Key | Action |
 |--------|--------|
-| ← → / A D | Se déplacer |
-| Espace | Sauter |
+| ← → / A D | Move |
+| Space | Jump |
 | Shift | Dash |
-| Q | Dash Spécial |
-| F / Clic Gauche | Attaquer |
-| G / Clic Droit | 2ème attaque |
-| S / ↓ | S'accroupir |
-| E (maintenir) | Mode Combat |
+| Q | Special Dash |
+| F / Left Click | Attack |
+| G / Right Click | 2nd Attack |
+| S / ↓ | Crouch |
+| E (hold) | Combat Mode |
 
-## Niveaux
-
-`Tutorial → GameScene → Level 2 → Level 3 → Level 4 → Level 5 → EndScreen`
-
-## Build (pour créer un .exe jouable)
-
-Dans Unity : **File → Build Settings → Windows → Build**  
-Zippe le dossier généré et attache-le à une Release GitHub.
+### Levels
+Tutorial → GameScene → Level 2 → Level 3 → Level 4 → Level 5 → EndScreen
