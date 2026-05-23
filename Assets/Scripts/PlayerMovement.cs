@@ -312,7 +312,11 @@ public class PlayerMovement : MonoBehaviour
 
     private void ResolveWallContact()
     {
-        if (isGrounded) return;
+        // FIX BLOCAGE : même guard que UpdateAnimation — si wasGrounded est vrai,
+        // le joueur était au sol le step précédent → on ne déclenche pas le wall-check,
+        // sinon le bord d'une plateforme est faussement détecté comme un mur et
+        // velocity.x est mis à 0 pendant plusieurs secondes.
+        if (isGrounded || wasGrounded) return;
         float velX = rb.linearVelocity.x;
         if (Mathf.Abs(velX) < 0.05f) return;
 
