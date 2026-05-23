@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.Rendering.Universal;
 using TMPro;
 
 /// <summary>
@@ -44,7 +45,28 @@ public static class EndSceneBuilder
         foreach (var ce in Object.FindObjectsByType<CinematicEffect>(FindObjectsInactive.Include))
             if (ce != null) { Debug.Log($"[End] CinematicEffect supprimé : {ce.gameObject.name}"); Object.DestroyImmediate(ce.gameObject); }
 
-        // ── 2. EventSystem (créé si absent) ───────────────────────────────────
+        // ── 2. GlobalLight (recréé proprement) ───────────────────────────────
+        // On supprime l'ancien GlobalLight s'il existe, puis on en recrée un
+        // qui couvre TOUTES les sorting layers du projet → aucun voile au Play.
+        var oldLight = GameObject.Find("GlobalLight");
+        if (oldLight != null) Object.DestroyImmediate(oldLight);
+
+        var lightGO = new GameObject("GlobalLight");
+        var light2d = lightGO.AddComponent<Light2D>();
+        light2d.lightType = Light2D.LightType.Global;
+        light2d.color     = Color.white;
+        light2d.intensity = 1f;
+
+        // Appliquer à TOUTES les sorting layers existantes via SerializedObject
+        var so   = new SerializedObject(light2d);
+        var prop = so.FindProperty("m_ApplyToSortingLayers");
+        var layers = SortingLayer.layers;
+        prop.arraySize = layers.Length;
+        for (int i = 0; i < layers.Length; i++)
+            prop.GetArrayElementAtIndex(i).intValue = layers[i].id;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        // ── 3. EventSystem (créé si absent) ───────────────────────────────────
         if (GameObject.Find("EventSystem") == null)
         {
             var es = new GameObject("EventSystem");
@@ -52,11 +74,11 @@ public static class EndSceneBuilder
             es.AddComponent<StandaloneInputModule>();
         }
 
-        // ── 3. Manager (callbacks uniquement) ────────────────────────────────
+        // ── 4. Manager (callbacks uniquement) ────────────────────────────────
         var mgrGO     = new GameObject("EndScreenManager");
         var endScreen = mgrGO.AddComponent<EndScreen>();
 
-        // ── 4. Canvas ─────────────────────────────────────────────────────────
+        // ── 5. Canvas ─────────────────────────────────────────────────────────
         var canvasGO = new GameObject("EndCanvas");
         var canvas   = canvasGO.AddComponent<Canvas>();
         canvas.renderMode   = RenderMode.ScreenSpaceOverlay;
@@ -80,7 +102,7 @@ public static class EndSceneBuilder
         bgImg.color         = new Color(0f, 0f, 0f, 0f);   // 100 % transparent
         bgImg.raycastTarget = false;
 
-        // ── 5. Textes ─────────────────────────────────────────────────────────
+        // ── 6. Textes ─────────────────────────────────────────────────────────
         MakeText(canvasGO.transform, "VICTOIRE !",
             fontSize: 80, style: FontStyles.Bold,
             color:    new Color(0.95f, 0.82f, 0.35f),
@@ -91,7 +113,7 @@ public static class EndSceneBuilder
             color:    new Color(0.78f, 0.78f, 0.78f),
             pos: new Vector2(0f, 80f), size: new Vector2(500f, 60f));
 
-        // ── 6. Panneau de boutons ─────────────────────────────────────────────
+        // ── 7. Panneau de boutons ─────────────────────────────────────────────
         var panel = new GameObject("ButtonPanel");
         panel.transform.SetParent(canvasGO.transform, false);
         var pRT  = panel.AddComponent<RectTransform>();
@@ -107,7 +129,7 @@ public static class EndSceneBuilder
         vlg.childControlHeight   = false;
         vlg.childForceExpandHeight = false;
 
-        // ── 7. Boutons câblés de façon persistante ────────────────────────────
+        // ── 8. Boutons câblés de façon persistante ────────────────────────────
         var replayBtn = MakeButton(panel.transform, "PLAY AGAIN");
         UnityEventTools.AddVoidPersistentListener(replayBtn.onClick, endScreen.ReplayLevel);
 
@@ -121,6 +143,7 @@ public static class EndSceneBuilder
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("[EndSceneBuilder] EndCanvas reconstruit. Caméra + fond préservés.");
         EditorUtility.DisplayDialog("EndScreen prête !",
+            "✓ GlobalLight recréé — couvre toutes les sorting layers\n" +
             "✓ Ta scène (fond, sprites, caméra) : inchangée\n" +
             "✓ EndCanvas reconstruit (scale 1,1,1)\n" +
             "✓ Overlay transparent → ta scène visible en jeu\n" +
