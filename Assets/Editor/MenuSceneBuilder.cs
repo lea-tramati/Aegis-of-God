@@ -198,7 +198,7 @@ public static class MenuSceneBuilder
         scaler.matchWidthOrHeight  = 0.5f;
         canvasGO.AddComponent<GraphicRaycaster>();
 
-        // ── 7. Fond blanc plein écran (premier enfant → derrière tout) ──────────
+        // ── 7. Overlay transparent — laisse voir les arbres/marais derrière ────
         var bgGO = new GameObject("Background");
         bgGO.transform.SetParent(canvasGO.transform, false);
         var bgRT = bgGO.AddComponent<RectTransform>();
@@ -206,7 +206,7 @@ public static class MenuSceneBuilder
         bgRT.anchorMax = Vector2.one;
         bgRT.offsetMin = bgRT.offsetMax = Vector2.zero;
         var bgImg = bgGO.AddComponent<Image>();
-        bgImg.color         = Color.white;   // fond blanc opaque
+        bgImg.color         = new Color(1f, 1f, 1f, 0f);  // transparent : le fond marais (arbres) est visible
         bgImg.raycastTarget = false;
         bgGO.transform.SetAsFirstSibling();   // derrière tous les autres éléments
 
