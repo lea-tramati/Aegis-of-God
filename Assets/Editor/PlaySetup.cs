@@ -521,6 +521,8 @@ public static class PlaySetup
     private static int CleanDuplicates()
     {
         int removed = 0;
+
+        // ── Singletons par composant ──────────────────────────────────────────
         removed += CleanSingletonComponent<AudioManager>("AudioManager");
         removed += CleanSingletonComponent<GameManager>("GameManager");
         removed += CleanSingletonComponent<CinematicEffect>("CinematicEffect");
@@ -528,6 +530,8 @@ public static class PlaySetup
         removed += CleanSingletonComponent<EventSystem>("EventSystem");
         removed += CleanSingletonComponent<SceneBootstrap>("SceneBootstrap");
         removed += CleanSingletonComponent<HUDManager>("HUDCanvas");
+        removed += CleanSingletonComponent<PlayerMovement>("Player");
+        removed += CleanSingletonComponent<Checkpoint>("Checkpoint");
 
         // Caméra principale : garder celle avec le tag MainCamera
         var cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include)
@@ -542,9 +546,64 @@ public static class PlaySetup
             }
         }
 
+        // ── Containers connus (GOs sans composant identifiant, mais uniques par rôle) ──
+        removed += CleanNamedContainers();
+
         if (removed > 0)
-            Debug.Log($"[PlaySetup] {removed} singleton(s) dupliqué(s) supprimé(s).");
+            Debug.Log($"[PlaySetup] {removed} élément(s) dupliqué(s) supprimé(s).");
         return removed > 0 ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Supprime les GOs containers en double (Platforms, ParallaxLayers, Lighting…).
+    /// Règle : parmi tous les GOs dont le nom de base est identique, on garde
+    /// celui qui a le PLUS d'enfants directs ; en cas d'égalité on garde celui
+    /// sans suffixe " (N)". Le reste est détruit.
+    ///
+    /// JAMAIS touché : Coin*, Collectible, Platform (enfants individuels).
+    /// </summary>
+    private static int CleanNamedContainers()
+    {
+        // Noms de containers qui doivent exister UNE SEULE fois dans une scène de jeu
+        var containerNames = new[]
+        {
+            "Platforms", "ParallaxLayers", "Background", "Lighting",
+            "Collectibles", "Enemies", "Enemies_RD", "Enemies_TD", "LevelEnd"
+        };
+
+        var suffixRx = new System.Text.RegularExpressions.Regex(@"^(.+?) \(\d+\)$");
+        var allGOs   = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include);
+        int removed  = 0;
+
+        foreach (var baseName in containerNames)
+        {
+            // Collecter tous les GOs dont le nom de base correspond
+            var matching = allGOs.Where(g =>
+            {
+                if (g == null) return false;
+                if (g.name == baseName) return true;
+                var m = suffixRx.Match(g.name);
+                return m.Success && m.Groups[1].Value == baseName;
+            }).ToList();
+
+            if (matching.Count <= 1) continue;
+
+            // Garder : 1) le plus d'enfants, 2) sinon le nom exact (sans suffixe)
+            var keeper = matching
+                .OrderByDescending(g => g.transform.childCount)
+                .ThenBy(g => g.name.Length)   // nom plus court = pas de suffixe
+                .First();
+
+            foreach (var go in matching)
+            {
+                if (go == keeper) continue;
+                Debug.Log($"[PlaySetup] Suppression container doublon : '{go.name}'" +
+                          $" (conservé : '{keeper.name}', {keeper.transform.childCount} enfants)");
+                Object.DestroyImmediate(go);
+                removed++;
+            }
+        }
+        return removed;
     }
 
     /// <summary>
