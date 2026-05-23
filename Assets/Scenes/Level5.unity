@@ -1174,6 +1174,58 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!1 &175877412
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 175877414}
+  - component: {fileID: 175877413}
+  m_Layer: 0
+  m_Name: CinematicEffect
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &175877413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 175877412}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48bb28ec0ac44ce8b22e33f5c2b69c30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CinematicEffect
+  barRatio: 0.08
+  slideInTime: 1.4
+  barColor: {r: 0, g: 0, b: 0, a: 1}
+  vignetteAlpha: 0.6
+  enableGrain: 0
+  grainStrength: 0.035
+  grainFPS: 20
+  shakeDecay: 6
+--- !u!4 &175877414
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 175877412}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &221506531
 GameObject:
   m_ObjectHideFlags: 0
@@ -1849,6 +1901,7 @@ GameObject:
   m_Component:
   - component: {fileID: 291004154}
   - component: {fileID: 291004153}
+  - component: {fileID: 291004155}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -1885,6 +1938,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &291004155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 291004152}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cc9e4af6f6d85344b44b01132d3d325, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SceneBootstrap
 --- !u!1 &350519171
 GameObject:
   m_ObjectHideFlags: 0
@@ -8997,3 +9062,4 @@ SceneRoots:
   - {fileID: 2024676993}
   - {fileID: 359509937}
   - {fileID: 1227712465}
+  - {fileID: 175877414}
