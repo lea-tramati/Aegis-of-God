@@ -975,7 +975,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParallaxBackground
   baseSortingOrder: -10
-  sortingLayerName: Background
+  sortingLayerName: front
 --- !u!4 &728518979
 Transform:
   m_ObjectHideFlags: 0
