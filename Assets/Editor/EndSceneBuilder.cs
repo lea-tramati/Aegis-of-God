@@ -18,19 +18,22 @@ using TMPro;
 ///       MAIN MENU    → EndScreen.ReturnToMenu()
 ///       QUIT         → EndScreen.QuitGame()
 ///
-/// Objets supprimés : EndCanvas, EndScreenManager, SnowParticles (clignotement).
-/// Objets préservés : Main Camera, GlobalLight, EventSystem, KanjiRain, KanjiDecoration, CinematicEffect.
+/// Objets supprimés : EndCanvas, EndScreenManager, SnowParticles, ParallaxLayers (clignotement / ancien fond).
+/// Objets préservés : Main Camera (bg → vert marais), GlobalLight, EventSystem, KanjiRain, KanjiDecoration, CinematicEffect.
+/// Fond : SwampBG1/2/3 importés et placés en parallax (identique au Main Menu).
 /// </summary>
 public static class EndSceneBuilder
 {
     [MenuItem("Tools/Build End Screen")]
     public static void BuildEndScreen()
     {
-        // ── 1. Supprimer l'ancienne UI, le manager et les particules de neige ──
-        foreach (var name in new[] { "EndCanvas", "EndScreenManager" })
+        // ── 1. Supprimer l'ancienne UI, le manager, les particules et le fond ────
+        foreach (var name in new[] { "EndCanvas", "EndScreenManager", "ParallaxLayers" })
         {
-            var old = GameObject.Find(name);
-            if (old != null) Object.DestroyImmediate(old);
+            // Boucle : plusieurs ParallaxLayers peuvent coexister
+            GameObject old;
+            while ((old = GameObject.Find(name)) != null)
+                Object.DestroyImmediate(old);
         }
 
         // Supprimer SnowParticles (clignotements visuels indésirables sur l'écran de fin)
@@ -53,17 +56,26 @@ public static class EndSceneBuilder
             }
         }
 
-        // ── 2. Caméra principale (créée si absente) ───────────────────────────
-        if (GameObject.Find("Main Camera") == null)
+        // ── 2. Caméra principale — fond vert marais (cohérent avec SwampBackground) ──
+        var existingCam = Camera.main ?? Object.FindAnyObjectByType<Camera>();
+        if (existingCam == null)
         {
             var camGO = new GameObject("Main Camera");
             camGO.tag = "MainCamera";
             var cam = camGO.AddComponent<Camera>();
             cam.clearFlags      = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Color.white;
+            cam.backgroundColor = new Color(0.05f, 0.10f, 0.07f);  // vert marais sombre
             cam.orthographic    = true;
             camGO.AddComponent<AudioListener>();
         }
+        else
+        {
+            existingCam.clearFlags      = CameraClearFlags.SolidColor;
+            existingCam.backgroundColor = new Color(0.05f, 0.10f, 0.07f);
+        }
+
+        // ── 2b. Fond marais parallax (arbres SwampBG1/2/3) ───────────────────
+        GameSceneBuilder.BuildSwampBackground();
 
         // ── 3. EventSystem (créé si absent) ───────────────────────────────────
         if (GameObject.Find("EventSystem") == null)
@@ -145,10 +157,12 @@ public static class EndSceneBuilder
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("[EndSceneBuilder] EndCanvas construit — scale 1,1,1 — boutons câblés — neige supprimée.");
         EditorUtility.DisplayDialog("EndScreen prête !",
+            "✓ Fond marais (SwampBG1/2/3) importé\n" +
+            "✓ Caméra : fond vert marais (plus de rouge)\n" +
             "✓ EndCanvas construit (scale 1,1,1)\n" +
+            "✓ Overlay transparent → sprites de scène visibles\n" +
             "✓ Boutons PLAY AGAIN / MAIN MENU / QUIT câblés\n" +
-            "✓ Particules de neige supprimées\n" +
-            "✓ CinematicEffect supprimé de la scène\n\n" +
+            "✓ Particules de neige + CinematicEffect supprimés\n\n" +
             "Ctrl+S pour sauvegarder la scène.", "OK");
     }
 
