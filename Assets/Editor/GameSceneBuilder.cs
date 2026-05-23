@@ -292,8 +292,10 @@ public static class GameSceneBuilder
         // HUD
         BuildHUD();
 
-        // GameManager
-        new GameObject("GameManager").AddComponent<GameManager>();
+        // GameManager + SceneBootstrap (garantit les singletons au Play direct)
+        var gmGO = new GameObject("GameManager");
+        gmGO.AddComponent<GameManager>();
+        gmGO.AddComponent<SceneBootstrap>();
 
         // Checkpoint (mi-niveau)
         BuildCheckpoint(new Vector3(14f, -2f, 0));
@@ -1183,7 +1185,8 @@ public static class GameSceneBuilder
 
         var le   = go.AddComponent<LevelEnd>();
         var leSO = new SerializedObject(le);
-        var nsProp = leSO.FindProperty("nextSceneName");
+        // "nextSceneOverride" est le nom réel du champ sérialisé dans LevelEnd.cs
+        var nsProp = leSO.FindProperty("nextSceneOverride");
         if (nsProp != null) nsProp.stringValue = nextScene;
         leSO.ApplyModifiedProperties();
     }
@@ -2423,7 +2426,9 @@ public static class GameSceneBuilder
         if (cf != null) WireCamera(cf, player, -20f, 52f, -8f, 9f);
 
         BuildHUD();
-        new GameObject("GameManager").AddComponent<GameManager>();
+        var gmGO2 = new GameObject("GameManager");
+        gmGO2.AddComponent<GameManager>();
+        gmGO2.AddComponent<SceneBootstrap>();
         BuildCheckpoint(new Vector3(19f, -2f, 0));
 
         var colGO = new GameObject("Collectibles");
@@ -2541,7 +2546,7 @@ public static class GameSceneBuilder
         WireCamera(camGO.GetComponent<CameraFollow>(), player, -20f, 52f, -8f, 10f);
 
         BuildHUD();
-        new GameObject("GameManager").AddComponent<GameManager>();
+        { var gmGO3 = new GameObject("GameManager"); gmGO3.AddComponent<GameManager>(); gmGO3.AddComponent<SceneBootstrap>(); }
         BuildCheckpoint(new Vector3(19f, -2f, 0));
 
         var colGO = new GameObject("Collectibles");
@@ -2653,7 +2658,7 @@ public static class GameSceneBuilder
         WireCamera(camGO.GetComponent<CameraFollow>(), player, -20f, 55f, -8f, 10f);
 
         BuildHUD();
-        new GameObject("GameManager").AddComponent<GameManager>();
+        { var gmGO3 = new GameObject("GameManager"); gmGO3.AddComponent<GameManager>(); gmGO3.AddComponent<SceneBootstrap>(); }
         BuildCheckpoint(new Vector3(24f, -2f, 0));
 
         var colGO = new GameObject("Collectibles");
@@ -2785,7 +2790,7 @@ public static class GameSceneBuilder
         WireCamera(camGO.GetComponent<CameraFollow>(), player, -20f, 58f, -8f, 11f);
 
         BuildHUD();
-        new GameObject("GameManager").AddComponent<GameManager>();
+        { var gmGO3 = new GameObject("GameManager"); gmGO3.AddComponent<GameManager>(); gmGO3.AddComponent<SceneBootstrap>(); }
         BuildCheckpoint(new Vector3(14f, 1f, 0));
 
         var colGO = new GameObject("Collectibles");
@@ -2952,7 +2957,7 @@ public static class GameSceneBuilder
         WireCamera(camGO.GetComponent<CameraFollow>(), player, -12f, 42f, -6f, 5f);
 
         BuildHUD();
-        new GameObject("GameManager").AddComponent<GameManager>();
+        { var gmGO3 = new GameObject("GameManager"); gmGO3.AddComponent<GameManager>(); gmGO3.AddComponent<SceneBootstrap>(); }
 
         // ── Panneaux de tutoriel ──────────────────────────────────────────────
         float panelY = 0.8f;
