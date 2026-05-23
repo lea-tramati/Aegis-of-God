@@ -504,101 +504,69 @@ public static class PlaySetup
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Nettoyage des GameObjects dupliqués (noms " (1)", " (2)"…)
+    // Nettoyage des singletons dupliqués (par composant, pas par nom)
     // ─────────────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Supprime les GameObjects dont le nom se termine par " (N)" s'il existe
-    /// déjà un GO avec le nom de base (sans le suffixe).
+    /// Supprime les instances en double de composants SINGLETON connus.
+    /// Ne touche PAS aux plateformes, décors ou autres GOs de jeu.
     ///
-    /// Exemples nettoyés : "AudioManager (1)", "HUDCanvas (2)", "Lighting (1)"…
+    /// Types ciblés : AudioManager, GameManager, CinematicEffect, DramaticZoom,
+    /// EventSystem, SceneBootstrap, HUDManager, Camera (MainCamera uniquement).
     ///
-    /// EXCEPTION : les GOs de type Coin/CoinBronze/CoinSilver/CoinGold sont
-    /// conservés même avec un suffixe (ce sont souvent des pièces placées manuellement).
-    ///
-    /// Si le seul GO existant a un suffixe (ex: "Main Camera (1)" sans "Main Camera"),
-    /// il est renommé vers le nom de base + le tag MainCamera est restauré.
+    /// Stratégie : pour chaque type, s'il y a N > 1 instances, on garde celle
+    /// dont le nom correspond exactement (sans suffixe " (N)") ; sinon on garde
+    /// la première trouvée et on supprime les autres.
     /// </summary>
     private static int CleanDuplicates()
     {
-        // Noms de base à TOUJOURS conserver (même en double) — pièces placées manuellement
-        var preserved = new HashSet<string> { "Coin", "CoinBronze", "CoinSilver", "CoinGold",
-                                               "Coin_Bronze", "Coin_Silver", "Coin_Gold",
-                                               "Collectible" };
-
-        // GOs de la scène racine (sans profondeur = tous les GOs racine + enfants possibles)
-        // On travaille sur tous les GOs de la scène active
-        var allGOs = new List<GameObject>(
-            Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include));
-
-        // Regrouper les GOs par "nom de base" (sans le suffixe " (N)")
-        var byBaseName = new Dictionary<string, List<GameObject>>(System.StringComparer.Ordinal);
-        var duplicateSuffix = new System.Text.RegularExpressions.Regex(@"^(.+) \(\d+\)$");
-
-        foreach (var go in allGOs)
-        {
-            if (go == null) continue;
-            var m = duplicateSuffix.Match(go.name);
-            string baseName = m.Success ? m.Groups[1].Value : go.name;
-
-            if (!byBaseName.TryGetValue(baseName, out var list))
-            { list = new List<GameObject>(); byBaseName[baseName] = list; }
-            list.Add(go);
-        }
-
         int removed = 0;
-        foreach (var kvp in byBaseName)
+        removed += CleanSingletonComponent<AudioManager>("AudioManager");
+        removed += CleanSingletonComponent<GameManager>("GameManager");
+        removed += CleanSingletonComponent<CinematicEffect>("CinematicEffect");
+        removed += CleanSingletonComponent<DramaticZoom>("DramaticZoom");
+        removed += CleanSingletonComponent<EventSystem>("EventSystem");
+        removed += CleanSingletonComponent<SceneBootstrap>("SceneBootstrap");
+        removed += CleanSingletonComponent<HUDManager>("HUDCanvas");
+
+        // Caméra principale : garder celle avec le tag MainCamera
+        var cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include)
+                            .Where(c => c.CompareTag("MainCamera")).ToList();
+        if (cameras.Count > 1)
         {
-            string baseName = kvp.Key;
-            var gos        = kvp.Value;
-
-            // Passer les GOs protégés
-            if (preserved.Any(p => baseName.StartsWith(p, System.StringComparison.OrdinalIgnoreCase)))
-                continue;
-
-            // Séparer : ceux SANS suffixe (originaux) et ceux AVEC suffixe (doublons)
-            var originals  = gos.Where(g => g.name == baseName).ToList();
-            var duplicates = gos.Where(g => g.name != baseName).ToList();
-
-            if (originals.Count > 0 && duplicates.Count > 0)
+            for (int i = 1; i < cameras.Count; i++)
             {
-                // Il existe un original → supprimer tous les doublons
-                foreach (var dup in duplicates)
-                {
-                    Debug.Log($"[PlaySetup] Suppression doublon : '{dup.name}'");
-                    Object.DestroyImmediate(dup);
-                    removed++;
-                }
-            }
-            else if (originals.Count == 0 && duplicates.Count == 1)
-            {
-                // Seul un doublon existe → le renommer en nom de base
-                var only = duplicates[0];
-                Debug.Log($"[PlaySetup] Renommage '{only.name}' → '{baseName}'");
-                only.name = baseName;
-
-                // Cas spécial : caméra → s'assurer du tag MainCamera
-                if (baseName == "Main Camera" && only.GetComponent<Camera>() != null)
-                    only.tag = "MainCamera";
-
-                EditorUtility.SetDirty(only);
+                Debug.Log($"[PlaySetup] Suppression caméra en double : '{cameras[i].gameObject.name}'");
+                Object.DestroyImmediate(cameras[i].gameObject);
                 removed++;
-            }
-            else if (originals.Count > 1)
-            {
-                // Plusieurs originaux avec le même nom exact → garder le premier, supprimer les autres
-                for (int i = 1; i < originals.Count; i++)
-                {
-                    Debug.Log($"[PlaySetup] Suppression original en double : '{originals[i].name}'");
-                    Object.DestroyImmediate(originals[i]);
-                    removed++;
-                }
             }
         }
 
         if (removed > 0)
-            Debug.Log($"[PlaySetup] {removed} objet(s) dupliqué(s) supprimés/renommés.");
-
+            Debug.Log($"[PlaySetup] {removed} singleton(s) dupliqué(s) supprimé(s).");
         return removed > 0 ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Parmi toutes les instances de T dans la scène, garde la "meilleure"
+    /// (celle dont le nom correspond à <canonicalName> ou la première) et
+    /// supprime les autres.
+    /// </summary>
+    private static int CleanSingletonComponent<T>(string canonicalName) where T : Component
+    {
+        var all = Object.FindObjectsByType<T>(FindObjectsInactive.Include);
+        if (all.Length <= 1) return 0;
+
+        // Préférer l'instance dont le nom de GO correspond exactement
+        T keeper = all.FirstOrDefault(c => c.gameObject.name == canonicalName) ?? all[0];
+        int removed = 0;
+        foreach (var c in all)
+        {
+            if (c == keeper) continue;
+            Debug.Log($"[PlaySetup] Suppression {typeof(T).Name} en double : '{c.gameObject.name}'");
+            Object.DestroyImmediate(c.gameObject);
+            removed++;
+        }
+        return removed;
     }
 }
