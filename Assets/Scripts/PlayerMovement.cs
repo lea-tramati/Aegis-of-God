@@ -138,6 +138,10 @@ public class PlayerMovement : MonoBehaviour
 
         if (groundLayer == 0)
             groundLayer = LayerMask.GetMask("Ground");
+
+        // FIX AFFICHAGE : interpolation Rigidbody2D → élimine le jitter visuel
+        // pendant les déplacements (physique 50 Hz vs rendu 60+ Hz).
+        if (rb != null) rb.interpolation = RigidbodyInterpolation2D.Interpolate;
     }
 
     private void Update()
@@ -155,7 +159,9 @@ public class PlayerMovement : MonoBehaviour
         if (IsDeadState()) return;
         UpdateGroundedState();
         Move();
-        ResolveWallContact();
+        // ResolveWallContact() désactivé : les raycasts déclenchaient un velocity.x=0
+        // sur les bords de plateformes → personnage bloqué "quelques secondes" dans
+        // les zones vides/transitions. La physique Unity gère naturellement le contact.
         ApplyBetterGravity();
     }
 
@@ -378,6 +384,8 @@ public class PlayerMovement : MonoBehaviour
     }
 
     // ── Flip ─────────────────────────────────────────────────────────────────
+    // Utilise transform.localScale.x (négatif = gauche) plutôt que sr.flipX.
+    // L'Animator ne peut pas overrider le localScale → flip toujours fiable.
 
     private void Flip()
     {
@@ -385,8 +393,8 @@ public class PlayerMovement : MonoBehaviour
         if ((isFacingRight && horizontal < 0f) || (!isFacingRight && horizontal > 0f))
         {
             isFacingRight = !isFacingRight;
-            if (sr != null)
-                sr.flipX = !isFacingRight;   // flipX=false → droite, flipX=true → gauche
+            var s = transform.localScale;
+            transform.localScale = new Vector3(-s.x, s.y, s.z);
         }
     }
 
@@ -432,9 +440,10 @@ public class PlayerMovement : MonoBehaviour
     {
         if (animator != null) animator.SetBool(HashDead, false);
 
-        // CORRECTION BUG 5 : force l'orientation droite au respawn
+        // CORRECTION BUG 5 : force l'orientation droite au respawn (scale.x positif)
         isFacingRight = true;
-        if (sr != null) sr.flipX = false;   // flipX=false → regarde à droite
+        var s = transform.localScale;
+        transform.localScale = new Vector3(Mathf.Abs(s.x), s.y, s.z);
 
         isDashing                = false;
         dashTimer                = 0f;
