@@ -58,6 +58,7 @@ public static class PlaySetup
     public static void FixActiveScene()
     {
         int fixes = 0;
+        fixes += CleanDuplicates();          // supprime les GOs dupliqués (nom " (1)", " (2)"…)
         fixes += EnsureSceneBootstrap();
         fixes += EnsureAudioManager();
         fixes += EnsureGameManager();
@@ -86,6 +87,30 @@ public static class PlaySetup
             "Scène prête pour Play ▶",
             $"{fixes} correction(s) appliquée(s).\n\n" +
             "Tu peux maintenant appuyer sur Play depuis cette scène.",
+            "OK");
+    }
+
+    /// <summary>
+    /// Reconstruit Level2 complètement (scène propre, sans doublons).
+    /// Utilise le même builder que Tools > Build Level 2.
+    /// </summary>
+    [MenuItem("Tools/Rebuild Level 2 (scène propre) ▶")]
+    public static void RebuildLevel2()
+    {
+        bool confirm = EditorUtility.DisplayDialog(
+            "Reconstruire Level 2 ?",
+            "Cela supprime tous les objets de Level2 et recrée la scène depuis zéro.\n\n" +
+            "Les objets placés manuellement (pièces, etc.) seront perdus.\n\n" +
+            "Continuer ?",
+            "Reconstruire", "Annuler");
+
+        if (!confirm) return;
+
+        GameSceneBuilder.BuildLevel2();
+        RegisterScenesInBuildSettings();
+        Debug.Log("[PlaySetup] ✓ Level2 reconstruit proprement. Appuie sur Play !");
+        EditorUtility.DisplayDialog("Level 2 reconstruit ▶",
+            "Level2 est reconstruit proprement — plus de doublons.\nAppuie sur Play pour tester.",
             "OK");
     }
 
@@ -476,5 +501,104 @@ public static class PlaySetup
         foreach (var t in root.GetComponentsInChildren<T>(true))
             if (t.gameObject.name == goName) return t;
         return null;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Nettoyage des GameObjects dupliqués (noms " (1)", " (2)"…)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Supprime les GameObjects dont le nom se termine par " (N)" s'il existe
+    /// déjà un GO avec le nom de base (sans le suffixe).
+    ///
+    /// Exemples nettoyés : "AudioManager (1)", "HUDCanvas (2)", "Lighting (1)"…
+    ///
+    /// EXCEPTION : les GOs de type Coin/CoinBronze/CoinSilver/CoinGold sont
+    /// conservés même avec un suffixe (ce sont souvent des pièces placées manuellement).
+    ///
+    /// Si le seul GO existant a un suffixe (ex: "Main Camera (1)" sans "Main Camera"),
+    /// il est renommé vers le nom de base + le tag MainCamera est restauré.
+    /// </summary>
+    private static int CleanDuplicates()
+    {
+        // Noms de base à TOUJOURS conserver (même en double) — pièces placées manuellement
+        var preserved = new HashSet<string> { "Coin", "CoinBronze", "CoinSilver", "CoinGold",
+                                               "Coin_Bronze", "Coin_Silver", "Coin_Gold",
+                                               "Collectible" };
+
+        // GOs de la scène racine (sans profondeur = tous les GOs racine + enfants possibles)
+        // On travaille sur tous les GOs de la scène active
+        var allGOs = new List<GameObject>(
+            Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include));
+
+        // Regrouper les GOs par "nom de base" (sans le suffixe " (N)")
+        var byBaseName = new Dictionary<string, List<GameObject>>(System.StringComparer.Ordinal);
+        var duplicateSuffix = new System.Text.RegularExpressions.Regex(@"^(.+) \(\d+\)$");
+
+        foreach (var go in allGOs)
+        {
+            if (go == null) continue;
+            var m = duplicateSuffix.Match(go.name);
+            string baseName = m.Success ? m.Groups[1].Value : go.name;
+
+            if (!byBaseName.TryGetValue(baseName, out var list))
+            { list = new List<GameObject>(); byBaseName[baseName] = list; }
+            list.Add(go);
+        }
+
+        int removed = 0;
+        foreach (var kvp in byBaseName)
+        {
+            string baseName = kvp.Key;
+            var gos        = kvp.Value;
+
+            // Passer les GOs protégés
+            if (preserved.Any(p => baseName.StartsWith(p, System.StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            // Séparer : ceux SANS suffixe (originaux) et ceux AVEC suffixe (doublons)
+            var originals  = gos.Where(g => g.name == baseName).ToList();
+            var duplicates = gos.Where(g => g.name != baseName).ToList();
+
+            if (originals.Count > 0 && duplicates.Count > 0)
+            {
+                // Il existe un original → supprimer tous les doublons
+                foreach (var dup in duplicates)
+                {
+                    Debug.Log($"[PlaySetup] Suppression doublon : '{dup.name}'");
+                    Object.DestroyImmediate(dup);
+                    removed++;
+                }
+            }
+            else if (originals.Count == 0 && duplicates.Count == 1)
+            {
+                // Seul un doublon existe → le renommer en nom de base
+                var only = duplicates[0];
+                Debug.Log($"[PlaySetup] Renommage '{only.name}' → '{baseName}'");
+                only.name = baseName;
+
+                // Cas spécial : caméra → s'assurer du tag MainCamera
+                if (baseName == "Main Camera" && only.GetComponent<Camera>() != null)
+                    only.tag = "MainCamera";
+
+                EditorUtility.SetDirty(only);
+                removed++;
+            }
+            else if (originals.Count > 1)
+            {
+                // Plusieurs originaux avec le même nom exact → garder le premier, supprimer les autres
+                for (int i = 1; i < originals.Count; i++)
+                {
+                    Debug.Log($"[PlaySetup] Suppression original en double : '{originals[i].name}'");
+                    Object.DestroyImmediate(originals[i]);
+                    removed++;
+                }
+            }
+        }
+
+        if (removed > 0)
+            Debug.Log($"[PlaySetup] {removed} objet(s) dupliqué(s) supprimés/renommés.");
+
+        return removed > 0 ? 1 : 0;
     }
 }
