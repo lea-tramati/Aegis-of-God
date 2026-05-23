@@ -1464,7 +1464,7 @@ public static class GameSceneBuilder
             skySR.sprite           = skyTile;
             skySR.sortingLayerName = "front";
             skySR.sortingOrder     = -50;
-            skySR.color            = new Color(0.05f, 0.10f, 0.07f);   // vert marais sombre
+            skySR.color            = new Color(0.62f, 0.80f, 0.68f);   // brume claire de marais — fond visible derrière les arbres
             skyGO.transform.localScale = new Vector3(140f, 36f, 1f);
             skyGO.AddComponent<ParallaxLayer>().parallaxFactor = 1.0f;
         }
@@ -1507,12 +1507,9 @@ public static class GameSceneBuilder
                     sr.sortingLayerName = "front";
                     sr.sortingOrder     = order;
 
-                    // Couche de ciel / brume (BG1, factor ≤ 0.10) : teinte sombre pour couvrir
-                    // le fond clair/blanc du sprite SwampBG1.png (ciel marais).
-                    // Sans cette teinte, le fond blanc du sprite apparaît comme un rectangle
-                    // blanc en arrière-plan derrière les arbres.
-                    if (factor <= 0.10f)
-                        sr.color = new Color(0.10f, 0.22f, 0.14f, 1f);  // vert marais nocturne
+                    // BG1 (ciel/brume) : couleur naturelle du sprite — le SwampSkyBase clair
+                    // sert de fond derrière les zones transparentes.
+                    // (ancienne teinte sombre supprimée : elle noircissait les arbres)
 
                     // Étirer le sprite pour qu'il couvre ~20 u de large
                     if (sprite.texture != null)
