@@ -60,7 +60,7 @@ public static class EndSceneBuilder
             camGO.tag = "MainCamera";
             var cam = camGO.AddComponent<Camera>();
             cam.clearFlags      = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.05f, 0.03f, 0.08f);
+            cam.backgroundColor = Color.white;
             cam.orthographic    = true;
             camGO.AddComponent<AudioListener>();
         }
@@ -93,7 +93,7 @@ public static class EndSceneBuilder
         // S'assurer que le scale est bien (1,1,1) — bug principal de l'ancienne scène
         canvasGO.transform.localScale = Vector3.one;
 
-        // ── 6. Fond sombre ────────────────────────────────────────────────────
+        // ── 6. Overlay transparent — laisse voir les sprites placés par l'utilisateur ──
         var bgGO  = new GameObject("Background");
         bgGO.transform.SetParent(canvasGO.transform, false);
         var bgRT  = bgGO.AddComponent<RectTransform>();
@@ -101,7 +101,7 @@ public static class EndSceneBuilder
         bgRT.anchorMax = Vector2.one;
         bgRT.offsetMin = bgRT.offsetMax = Vector2.zero;
         var bgImg = bgGO.AddComponent<Image>();
-        bgImg.color         = new Color(0.04f, 0.02f, 0.08f, 0.88f);
+        bgImg.color         = new Color(1f, 1f, 1f, 0f);  // transparent : les sprites scène sont visibles
         bgImg.raycastTarget = false;
 
         // ── 7. Textes ─────────────────────────────────────────────────────────

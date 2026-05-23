@@ -107,7 +107,7 @@ public static class MenuSceneBuilder
         {
             cam.gameObject.tag     = "MainCamera";
             cam.clearFlags         = CameraClearFlags.SolidColor;
-            cam.backgroundColor    = new Color(0.28f, 0.02f, 0.02f);   // rouge profond
+            cam.backgroundColor    = Color.white;
             cam.orthographic       = true;
             cam.orthographicSize   = 5f;
             cam.transform.position = new Vector3(0f, 0f, -10f);
@@ -125,7 +125,7 @@ public static class MenuSceneBuilder
             camGO.transform.position = new Vector3(0f, 0f, -10f);
             var c = camGO.AddComponent<Camera>();
             c.clearFlags       = CameraClearFlags.SolidColor;
-            c.backgroundColor  = new Color(0.05f, 0.10f, 0.07f);
+            c.backgroundColor  = Color.white;
             c.orthographic     = true;
             c.orthographicSize = 5f;
             camGO.AddComponent<AudioListener>();
@@ -198,7 +198,7 @@ public static class MenuSceneBuilder
         scaler.matchWidthOrHeight  = 0.5f;
         canvasGO.AddComponent<GraphicRaycaster>();
 
-        // ── 7. Fond rouge plein écran (premier enfant → derrière tout) ─────────
+        // ── 7. Fond blanc plein écran (premier enfant → derrière tout) ──────────
         var bgGO = new GameObject("Background");
         bgGO.transform.SetParent(canvasGO.transform, false);
         var bgRT = bgGO.AddComponent<RectTransform>();
@@ -206,7 +206,7 @@ public static class MenuSceneBuilder
         bgRT.anchorMax = Vector2.one;
         bgRT.offsetMin = bgRT.offsetMax = Vector2.zero;
         var bgImg = bgGO.AddComponent<Image>();
-        bgImg.color         = new Color(0.35f, 0.02f, 0.02f, 0.55f);  // rouge semi-transparent → swamp visible dessous
+        bgImg.color         = Color.white;   // fond blanc opaque
         bgImg.raycastTarget = false;
         bgGO.transform.SetAsFirstSibling();   // derrière tous les autres éléments
 

@@ -92,6 +92,7 @@ public class PlayerMovement : MonoBehaviour
     private float coyoteTimer;
     private float jumpBufferTimer;
     private bool  jumpHeld;
+    private bool  justJumped;     // FIX DOUBLE-SAUT : bloque la réactivation du coyoteTimer au FixedUpdate suivant le saut
 
     // ── Détection sol par collision (BUG SAUT / CLIGNOTEMENT fix) ────────────
     // touchedGroundThisStep est mis à jour par OnCollisionStay2D (s'exécute
@@ -189,8 +190,12 @@ public class PlayerMovement : MonoBehaviour
 
         if (isGrounded)
             coyoteTimer = coyoteTime;           // sur le sol → recharge le coyote timer
-        else if (wasGrounded)
+        else if (wasGrounded && !justJumped)
             coyoteTimer = coyoteTime;           // vient de quitter le sol → coyote time
+                                                // (!justJumped : si on vient de sauter, on ne recharge PAS le coyote
+                                                //  timer, sinon wasGrounded==true la frame d'après le saut et on
+                                                //  pourrait re-sauter immédiatement — double-saut non désiré)
+        justJumped = false;                     // consommé après un pas physique
     }
 
     // ── Lecture des entrées ───────────────────────────────────────────────────
@@ -300,6 +305,7 @@ public class PlayerMovement : MonoBehaviour
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
             jumpBufferTimer = 0f;
             coyoteTimer     = 0f;
+            justJumped      = true;   // FIX DOUBLE-SAUT : empêche UpdateGroundedState de re-remplir coyoteTimer
             animator?.SetTrigger(HashJump);
         }
     }
