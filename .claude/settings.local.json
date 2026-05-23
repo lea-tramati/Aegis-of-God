@@ -22,7 +22,25 @@
       "Bash(awk '/m_Name: Player/{found=1} found && /m_LocalScale/{print NR\": \"$0; found=0}' Assets/Scenes/GameScene.unity)",
       "Bash(awk -F: ' *)",
       "Bash(git add *)",
-      "Bash(Test-Path \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\Assets\\\\Editor\\\\CoinBuilder.cs\")"
+      "Bash(Test-Path \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\Assets\\\\Editor\\\\CoinBuilder.cs\")",
+      "Bash(git commit -m 'PlaySetup : CleanDuplicates + RebuildLevel2 pour corriger les GOs dupliqués de Level2 *)",
+      "Bash(git commit -m 'PlaySetup : CleanDuplicates sécurisé \\(par composant, pas par nom\\) + restaure GameScene *)",
+      "Bash(git commit -m 'SAUVEGARDE scènes avant rebuild GameScene *)",
+      "PowerShell(Get-ChildItem \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\Assets\\\\Scenes\\\\_BACKUP_2026-05-23\" | Select-Object Name, @{N='Ko';E={[math]::Round\\($_.Length/1KB,1\\)}}, LastWriteTime)",
+      "Bash(mkdir -p \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\_BACKUPS\\\\scenes_2026-05-23\" && cp \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\Assets\\\\Scenes/_BACKUP_2026-05-23/\"* \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\_BACKUPS\\\\scenes_2026-05-23/\" && rm -rf \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\Assets\\\\Scenes/_BACKUP_2026-05-23\" && ls -la \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\_BACKUPS\\\\scenes_2026-05-23/\")",
+      "Bash(git commit -m 'PlaySetup : CleanNamedContainers + Player/Checkpoint singleton cleanup *)",
+      "Bash(git commit -m 'Restore Level2.unity depuis backup \\(background supprimé par CleanNamedContainers\\) *)",
+      "Bash(grep -n -A 20 \"m_Name: CoinBronze$\" \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\Assets\\\\Scenes\\\\GameScene.unity\")",
+      "Bash(awk '/m_Name: CoinBronze/{found=1} found && /m_LocalPosition/{print FILENAME \":\" NR \": \" $0; found=0}' \"c:\\\\Users\\\\Utilisateur\\\\Kage No Hana\\\\Assets\\\\Scenes\\\\GameScene.unity\")",
+      "Bash(git commit -m 'PlayerMovement : fix clignotement isGrounded \\(wasGrounded buffer 1 frame\\) *)",
+      "Bash(git commit -m 'PlayerMovement : fix blocage mouvement \\(ResolveWallContact + wasGrounded\\) *)",
+      "Bash(git commit -m 'Fond blanc MainMenu/EndScreen + fix double-saut joueur *)",
+      "Bash(git commit -m 'MainMenu: overlay canvas transparent → arbres du marais visibles *)",
+      "Bash(git commit -m 'EndScreen: fond marais SwampBG1/2/3 + camera vert marais *)",
+      "Bash(git commit -m 'SwampBackground: fond clair + couleurs naturelles des arbres *)"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\Utilisateur\\Kage No Hana\\Assets\\Scenes\\_BACKUP_2026-05-23"
     ]
   }
 }
